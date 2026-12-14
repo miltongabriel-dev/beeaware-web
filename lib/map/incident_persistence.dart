@@ -14,6 +14,14 @@ class IncidentPersistence {
 
     // 🔒 regra: não persistir lixo local
     final safeIncidents = incidents.where((i) {
+      // Official/news incidents are never cached: toJson only keeps the
+      // community-report fields, so a cached official pin came back
+      // without its city/neighbourhood/type/source and — since
+      // IncidentStore matched it by id — was never replaced by the fresh
+      // copy. Returning visitors saw "Relato da polícia" with no place.
+      // They are re-fetched for the visible area on every load anyway.
+      if (i.isOfficial) return false;
+
       // ignora incidentes com data inválida
       if (i.dateTime.isAfter(now.add(const Duration(minutes: 5)))) {
         return false;
@@ -54,6 +62,8 @@ class IncidentPersistence {
           )
           .where((i) {
         // 🧹 limpeza defensiva
+        // Drops official pins left by older versions (see save()).
+        if (i.isOfficial) return false;
         if (i.visibleAt != null && i.visibleAt!.isAfter(now)) {
           return false;
         }

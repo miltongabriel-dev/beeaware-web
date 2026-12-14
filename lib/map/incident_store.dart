@@ -139,8 +139,13 @@ class IncidentStore {
       bool changed = false;
 
       for (final o in official) {
-        final exists = _incidents.any((i) => i.id == o.id);
-        if (!exists) {
+        final index = _incidents.indexWhere((i) => i.id == o.id);
+        if (index != -1) {
+          // Refresh in place: the server copy always carries the full
+          // official fields (city, neighbourhood, type, source).
+          _incidents = [..._incidents]..[index] = o;
+          changed = true;
+        } else {
           _incidents = [..._incidents, o];
           changed = true;
         }

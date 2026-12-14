@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Portuguese outside Brazil (Portugal, Angola, Mozambique…) keeps the
+         BeeAware name. Without this folder Android 7+ falls back from pt-PT
+         to the closest Portuguese variant it has, values-pt-rBR, and showed
+         VêAí. Same role as ios/Runner/pt-PT.lproj/InfoPlist.strings. -->
+    <string name="app_name">BeeAware</string>
+</resources>
