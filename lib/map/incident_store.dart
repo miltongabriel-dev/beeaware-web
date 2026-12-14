@@ -112,52 +112,72 @@ class IncidentStore {
       // meaningful, wide enough to actually reach a nearby highway.
       final brazilRadius = radius.clamp(15000, 100000).toDouble();
 
-      final official = await Future.wait([
-        UkPoliceApi.fetchForArea(
-          lat: centerLat,
-          lng: centerLng,
-          radiusMeters: clampedRadius,
-        ),
-        BrazilSecurityApi.fetchForArea(
+      // Each source is merged as soon as IT finishes. Previously all three
+      // were awaited together with Future.wait, so the slowest one (UK
+      // police: up to 4 sequential requests x timeout) held back Brazil and
+      // news pins too — the map showed no public data at all until every
+      // source had answered, and a viewport in Rio/São Paulo waited on a
+      // UK API call that could never return anything for it.
+      void merge(List<MapIncident> official) {
+        bool changed = false;
+        for (final o in official) {
+          final index = _incidents.indexWhere((i) => i.id == o.id);
+          if (index != -1) {
+            // Refresh in place: the server copy always carries the full
+            // official fields (city, neighbourhood, type, source).
+            _incidents = [..._incidents]..[index] = o;
+          } else {
+            _incidents = [..._incidents, o];
+          }
+          changed = true;
+        }
+        if (changed) _emit();
+      }
+
+      Future<void> run(Future<List<MapIncident>> f) async {
+        try {
+          merge(await f);
+        } catch (_) {
+          // one failing source must not hide the others
+        }
+      }
+
+      await Future.wait([
+        // data.police.uk only covers the UK: skip the request (and its
+        // timeouts) for every other viewport.
+        if (_isInUk(centerLat, centerLng))
+          run(UkPoliceApi.fetchForArea(
+            lat: centerLat,
+            lng: centerLng,
+            radiusMeters: clampedRadius,
+          )),
+        run(BrazilSecurityApi.fetchForArea(
           lat: centerLat,
           lng: centerLng,
           radiusMeters: brazilRadius,
-        ),
+        )),
         // City/concelho/município-level news pins — a separate,
         // deliberately approximate source (see NewsPinsApi's own header).
         // Country-agnostic (queries nearby_news_pins for whatever the
         // viewport is over), reusing the same wide radius as the
         // official Brazil feed since both are keyed off the same
         // viewport.
-        NewsPinsApi.fetchForArea(
+        run(NewsPinsApi.fetchForArea(
           lat: centerLat,
           lng: centerLng,
           radiusMeters: brazilRadius,
-        ),
-      ]).then((results) => results.expand((list) => list));
-
-      bool changed = false;
-
-      for (final o in official) {
-        final index = _incidents.indexWhere((i) => i.id == o.id);
-        if (index != -1) {
-          // Refresh in place: the server copy always carries the full
-          // official fields (city, neighbourhood, type, source).
-          _incidents = [..._incidents]..[index] = o;
-          changed = true;
-        } else {
-          _incidents = [..._incidents, o];
-          changed = true;
-        }
-      }
-
-      if (changed) {
-        _emit();
-      }
+        )),
+      ]);
     } catch (_) {
       // silencioso por design
     }
   }
+
+  /// Rough UK bounding box (GB + NI incl. Shetland). Only used to decide
+  /// whether calling data.police.uk is worthwhile.
+  static bool _isInUk(double lat, double lng) =>
+      lat >= 49.8 && lat <= 60.95 && lng >= -8.7 && lng <= 1.8;
+
 
   /// ➕ adiciona incidente local (community)
   static Future<void> addWithDelay(
