@@ -58,6 +58,7 @@ import '../backend/historical_safety_api.dart';
 import '../backend/route_awareness_api.dart';
 import '../utils/geocoding.dart';
 import '../utils/preferred_country_code.dart';
+import 'desktop_map_chrome.dart';
 import '../config/app_brand.dart';
 
 enum IncidentTimeFilter {
@@ -132,7 +133,17 @@ class HomeScreen extends StatefulWidget {
   // 0 (the default) means "no request".
   final int routeModeRequestId;
 
-  const HomeScreen({super.key, this.focusLocation, this.routeModeRequestId = 0});
+  // Set only by the desktop layout (see DesktopMapChrome): the map then
+  // fills the window and the dashboard's panels float over it, Waze Live
+  // Map style. null = the mobile Mapa tab, unchanged.
+  final DesktopMapChrome? desktop;
+
+  const HomeScreen({
+    super.key,
+    this.focusLocation,
+    this.routeModeRequestId = 0,
+    this.desktop,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -399,6 +410,28 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedRouteIndex = 0;
       _routeError = null;
     });
+    _prefillDesktopRouteOrigin();
+  }
+
+  bool get _desktop => widget.desktop != null;
+
+  // Desktop keeps the Caminho Seguro form always open in the left panel
+  // (Waze's directions box), so its origin starts as "my location" as soon
+  // as that is known, the way _enterRouteMode does on mobile.
+  void _prefillDesktopRouteOrigin() {
+    if (!_desktop || _userCurrentLocation == null) return;
+    if (_routeFromController.text.isNotEmpty) return;
+    setState(() {
+      _routeFromPoint = _userCurrentLocation;
+      _routeFromController.text = AppLocalizations.of(context)!.myLocation;
+    });
+  }
+
+  void _onDesktopFocusRequest() {
+    final incident = widget.desktop?.focusRequest.value;
+    if (incident == null || !mounted) return;
+    final zoom = _mapController.camera.zoom;
+    _mapController.move(incident.location, zoom < 16 ? 16 : zoom);
   }
 
   void _selectRoute(int index) {
@@ -535,6 +568,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _selectedRouteIndex = 0;
         _routeLoading = false;
         _routeFormExpanded = false;
+        _routeMode = true;
       });
 
       trackEvent('route_search_success', {'route_count': routes.length});
@@ -551,12 +585,21 @@ class _HomeScreenState extends State<HomeScreen> {
             // pinned bottom (~145-240px depending on 1 vs 2 routes) —
             // see _buildRouteSummaryBar/_RouteResultsCard. Previously
             // EdgeInsets.all(64) uniformly, sized for neither.
-            padding: const EdgeInsets.only(
-              top: 130,
-              bottom: 300,
-              left: 40,
-              right: 40,
-            ),
+            // Desktop: the summary and results live in the left panel, so
+            // only the panels' own footprint needs clearing.
+            padding: _desktop
+                ? const EdgeInsets.only(
+                    top: 80,
+                    bottom: 40,
+                    left: DesktopMapChrome.leftInset + 40,
+                    right: DesktopMapChrome.rightInset + 40,
+                  )
+                : const EdgeInsets.only(
+                    top: 130,
+                    bottom: 300,
+                    left: 40,
+                    right: 40,
+                  ),
           ),
         );
       });
@@ -641,7 +684,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // room. Tapping the pencil re-expands the form (e.g. to tweak an
   // endpoint); tapping X fully exits route mode, same as the X inside the
   // expanded form.
-  Widget _buildRouteSummaryBar() {
+  Widget _buildRouteSummaryBar({bool flat = false}) {
     final loc = AppLocalizations.of(context)!;
     final summary =
         '${_routeFromController.text} → ${_routeToController.text}';
@@ -649,17 +692,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+      decoration: flat
+          ? _flatPanelDecoration(AppRadius.pill)
+          : BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
       child: Row(
         children: [
           const Icon(PhosphorIconsRegular.signpost,
@@ -696,7 +741,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildRouteSearchBar() {
+  // Inside a desktop panel, which already floats with its own shadow: a
+  // bordered card instead of a second shadow.
+  BoxDecoration _flatPanelDecoration(double radius) => BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: BeeAwareTheme.border),
+      );
+
+  Widget _buildRouteSearchBar({bool flat = false}) {
     final loc = AppLocalizations.of(context)!;
 
     // The panel sits in a Positioned(top: 60, ...) with no bottom bound,
@@ -743,17 +796,19 @@ class _HomeScreenState extends State<HomeScreen> {
       constraints: BoxConstraints(maxHeight: maxHeight > 200 ? maxHeight : 200),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
+        decoration: flat
+            ? _flatPanelDecoration(AppRadius.lg)
+            : BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -929,6 +984,73 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Caminho Seguro inside the desktop left panel: the From/To form stays
+  /// open (Waze's directions box), and once routes are found it collapses
+  /// to the summary with the results right under it.
+  Widget _buildDesktopRouteSection() {
+    final loc = AppLocalizations.of(context)!;
+    final showResults = _routeMode && !_routeFormExpanded;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: BeeAwareTheme.primary.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(PhosphorIconsRegular.personSimpleWalk,
+                  color: BeeAwareTheme.primary, size: 18),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    loc.mindThePathLabel,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: BeeAwareTheme.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    loc.mindThePathCta,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: BeeAwareTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (showResults) ...[
+          _buildRouteSummaryBar(flat: true),
+          if (_routeOptions.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _RouteResultsCard(
+              routes: _routeOptions,
+              colors: _routeColors,
+              selectedIndex: _selectedRouteIndex,
+              onSelect: _selectRoute,
+              onOpenInApp: _openInExternalMaps,
+            ),
+          ],
+        ] else
+          _buildRouteSearchBar(flat: true),
+      ],
+    );
+  }
+
   Future<void> _loadUserLocation() async {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
@@ -957,6 +1079,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_explicitFocus == null) {
             _mapController.move(userLatLng, 15);
           }
+          _prefillDesktopRouteOrigin();
         }
       }
     } catch (e) {
@@ -1069,6 +1192,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _initialCenter = widget.focusLocation;
     }
     _lastRouteModeRequestId = widget.routeModeRequestId;
+    widget.desktop?.focusRequest.addListener(_onDesktopFocusRequest);
 
     // 🔥 STREAM de incidentes (real-time)
     _subscription = IncidentStore.stream.listen((data) {
@@ -1166,6 +1290,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void didUpdateWidget(covariant HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.desktop?.focusRequest != widget.desktop?.focusRequest) {
+      oldWidget.desktop?.focusRequest.removeListener(_onDesktopFocusRequest);
+      widget.desktop?.focusRequest.addListener(_onDesktopFocusRequest);
+    }
 
     if (widget.routeModeRequestId != _lastRouteModeRequestId) {
       _lastRouteModeRequestId = widget.routeModeRequestId;
@@ -1244,6 +1372,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _routeToController.dispose();
     _routeFromDebounce?.cancel();
     _routeToDebounce?.cancel();
+    widget.desktop?.focusRequest.removeListener(_onDesktopFocusRequest);
 
     super.dispose();
   }
@@ -1324,6 +1453,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
       return true;
     }).toList();
+
+    // Desktop: everything that floats over the map moves into the strip
+    // between the two panels (DesktopMapChrome), so nothing hides under
+    // them. Mobile values are the ones this screen always used.
+    final double overlayLeft =
+        _desktop ? DesktopMapChrome.leftInset + 20 : 20;
+    final double overlayRight =
+        _desktop ? DesktopMapChrome.rightInset + 20 : 20;
+    final double searchTop = _desktop ? 20 : 60;
+    final double belowSearchTop = _desktop ? 86 : 120;
+    final double controlsRight =
+        _desktop ? DesktopMapChrome.rightInset + 16 : 16;
+    // No route FAB on desktop (the form lives in the left panel), so the
+    // stack below it moves down one slot.
+    final double fabStep = _desktop ? 0 : 60;
 
     return Scaffold(
       body: Stack(
@@ -1557,6 +1701,38 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                 ),
+
+              // Desktop: rings the incident the pointer is over in the
+              // dashboard's activity list, so "a 220 m" becomes a place on
+              // the map. Drawn above clusters so it shows even when the
+              // pin itself is folded into one.
+              if (_desktop)
+                ValueListenableBuilder<MapIncident?>(
+                  valueListenable: widget.desktop!.highlighted,
+                  builder: (context, incident, _) {
+                    if (incident == null) return const SizedBox.shrink();
+                    return MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: incident.location,
+                          width: 60,
+                          height: 60,
+                          child: IgnorePointer(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: BeeAwareTheme.primary
+                                    .withValues(alpha: 0.18),
+                                border: Border.all(
+                                    color: BeeAwareTheme.primary, width: 4),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
             ],
           ),
 
@@ -1574,6 +1750,8 @@ class _HomeScreenState extends State<HomeScreen> {
           // ================= EMPTY STATE =================
           if (!_isLoadingIncidents && visibleIncidents.isEmpty)
             Positioned.fill(
+              left: _desktop ? DesktopMapChrome.leftInset : 0,
+              right: _desktop ? DesktopMapChrome.rightInset : 0,
               child: IgnorePointer(
                 child: Center(
                   child: Container(
@@ -1644,8 +1822,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // SEVERITY LEGEND
           Positioned(
-            bottom: 110,
-            left: 16,
+            bottom: _desktop ? 16 : 110,
+            left: _desktop ? DesktopMapChrome.leftInset + 16 : 16,
             child: FadeInUp(
               delay: const Duration(milliseconds: 200),
               child: Container(
@@ -1735,7 +1913,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // LEFT: watermark + about
+          // LEFT: watermark + about (desktop: the left panel carries the
+          // brand instead)
+          if (!_desktop)
           Positioned(
             top: 16,
             left: 16,
@@ -1761,15 +1941,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // Search bar
           Positioned(
-            top: 60,
-            left: 20,
-            right: 20,
+            top: searchTop,
+            left: overlayLeft,
+            right: overlayRight,
             child: FadeInUp(
               child: Builder(
                 builder: (context) {
                   final tokens = context.watch<TokenState>().tokens;
 
-                  if (_routeMode) {
+                  // Desktop: the route form lives in the left panel, so
+                  // the address search always stays here.
+                  if (_routeMode && !_desktop) {
                     return _routeFormExpanded
                         ? _buildRouteSearchBar()
                         : _buildRouteSummaryBar();
@@ -1911,9 +2093,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           if (_suggestions.isNotEmpty)
             Positioned(
-              top: 120,
-              left: 20,
-              right: 20,
+              top: belowSearchTop,
+              left: overlayLeft,
+              right: overlayRight,
               child: Material(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 elevation: 8,
@@ -1973,9 +2155,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           if (_showLowTokenWarning)
             Positioned(
-              top: 125,
-              left: 30,
-              right: 30,
+              top: belowSearchTop + 5,
+              left: overlayLeft + 10,
+              right: overlayRight + 10,
               child: AnimatedOpacity(
                 opacity: 1,
                 duration: const Duration(milliseconds: 300),
@@ -2002,9 +2184,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           if (_showZeroTokenBanner)
             Positioned(
-              top: 125,
-              left: 30,
-              right: 30,
+              top: belowSearchTop + 5,
+              left: overlayLeft + 10,
+              right: overlayRight + 10,
               child: AnimatedOpacity(
                 opacity: 1,
                 duration: const Duration(milliseconds: 300),
@@ -2055,9 +2237,9 @@ class _HomeScreenState extends State<HomeScreen> {
           // busca não estão ocupando o mesmo espaço.
           if (_suggestions.isEmpty && _hasActiveFilters)
             Positioned(
-              top: 120,
-              left: 20,
-              right: 20,
+              top: belowSearchTop,
+              left: overlayLeft,
+              right: overlayRight,
               child: _buildActiveFilterChips(context),
             ),
 
@@ -2073,7 +2255,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // "usar minha localização" por campo, e refazer uma rota não faz
           // sentido dentro do próprio modo de rota), então somem enquanto
           // _routeMode for true.
-          if (!_routeMode) ...[
+          if (!_routeMode || _desktop) ...[
             // Controle de zoom — meio-transparente, centralizado
             // verticalmente na borda direita, entre a busca e a bússola.
             // bottom fica em 252 (não 0) para reservar o espaço da coluna
@@ -2084,8 +2266,8 @@ class _HomeScreenState extends State<HomeScreen> {
             // por cima do FAB de tendência (relatado como sobreposição).
             Positioned(
               top: 0,
-              bottom: 252,
-              right: 16,
+              bottom: 192 + fabStep,
+              right: controlsRight,
               child: Align(
                 alignment: Alignment.centerRight,
                 child: _ZoomControl(mapController: _mapController),
@@ -2098,7 +2280,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // RootScreen.bottomNavigationBar, fora do Stack deste widget, e
             // o Scaffold já exclui essa área do espaço disponível pro body.
             Positioned(
-              right: 16,
+              right: controlsRight,
               bottom: 16,
               child: FloatingActionButton(
                 mini: true,
@@ -2113,6 +2295,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // 🧭 ROTA — botão flutuante próprio na borda direita (padrão
             // Google Maps/Waze de empilhar ações do mapa nessa borda).
+            if (!_desktop)
             Positioned(
               right: 16,
               bottom: 76,
@@ -2135,8 +2318,8 @@ class _HomeScreenState extends State<HomeScreen> {
             // botões flutuantes próprios, empilhados com os outros
             // controles do mapa na borda direita.
             Positioned(
-              right: 16,
-              bottom: 136,
+              right: controlsRight,
+              bottom: 76 + fabStep,
               child: FloatingActionButton(
                 mini: true,
                 heroTag: 'filters-fab',
@@ -2152,8 +2335,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // 📈 TENDÊNCIA DE SEGURANÇA — mesma lógica do item acima.
             Positioned(
-              right: 16,
-              bottom: 196,
+              right: controlsRight,
+              bottom: 136 + fabStep,
               child: FloatingActionButton(
                 mini: true,
                 heroTag: 'trend-fab',
@@ -2168,22 +2351,73 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
 
+          // Desktop panels (Waze Live Map pattern): actions on the left,
+          // recent activity + news on the right, the map between them.
+          if (_desktop) ...[
+            Positioned(
+              left: DesktopMapChrome.margin,
+              top: DesktopMapChrome.margin,
+              bottom: DesktopMapChrome.margin,
+              width: DesktopMapChrome.leftPanelWidth,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: widget.desktop!
+                    .leftPanel(context, _buildDesktopRouteSection()),
+              ),
+            ),
+            Positioned(
+              right: DesktopMapChrome.margin,
+              top: DesktopMapChrome.rightPanelTop,
+              bottom: DesktopMapChrome.margin,
+              width: DesktopMapChrome.rightPanelWidth,
+              child: widget.desktop!.rightPanel,
+            ),
+          ],
+
           // 🚨 SOS — canto superior direito, espelhando o logo no canto
           // superior esquerdo. Vermelho e com texto (nunca só ícone),
           // sempre visível independente do estado da busca/rota, mesmo
           // padrão de botão de emergência flutuante e inconfundível que
-          // apps de segurança usam.
+          // apps de segurança usam. No desktop ganha o botão de perfil ao
+          // lado (não há barra inferior lá).
           Positioned(
-            top: 16,
-            right: 16,
+            top: _desktop ? DesktopMapChrome.margin : 16,
+            right: _desktop ? DesktopMapChrome.margin : 16,
             child: FadeInUp(
-              child: SosButton(
-                label: AppLocalizations.of(context)!.sosBarLabel(
-                    emergencyNumbersFor(preferredCountryCode(_userCurrentLocation))
-                        .primary),
-                onTap: () => showEmergencySheet(
-                    context, preferredCountryCode(_userCurrentLocation),
-                    location: _userCurrentLocation),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SosButton(
+                    label: AppLocalizations.of(context)!.sosBarLabel(
+                        emergencyNumbersFor(
+                                preferredCountryCode(_userCurrentLocation))
+                            .primary),
+                    onTap: () => showEmergencySheet(
+                        context, preferredCountryCode(_userCurrentLocation),
+                        location: _userCurrentLocation),
+                  ),
+                  if (_desktop) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Tooltip(
+                      message: AppLocalizations.of(context)!.bottomNavProfile,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        elevation: 3,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: widget.desktop!.onOpenProfile,
+                          child: const SizedBox(
+                            width: 42,
+                            height: 42,
+                            child: Icon(PhosphorIconsRegular.user,
+                                size: 20, color: BeeAwareTheme.textPrimary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -2195,7 +2429,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // as the full From/To form — the two used to render together
           // and fight for vertical space (see _routeFormExpanded's own
           // comment).
-          if (_routeOptions.isNotEmpty && !_routeFormExpanded)
+          if (_routeOptions.isNotEmpty && !_routeFormExpanded && !_desktop)
             Positioned(
               left: 16,
               right: 16,

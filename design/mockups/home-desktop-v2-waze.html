@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root{
+    --primary:#FF9D00; --bg:#FFF8EA; --surface:#fff; --border:#E3E8EF;
+    --t1:#222831; --t2:#586274; --t3:#9AA4B2; --high:#E5484D; --med:#F5A524; --low:#4CAF8C;
+    --float:0 4px 18px rgba(34,40,49,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1440px;height:900px;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t1);overflow:hidden;position:relative;background:#E9E6DF}
+  svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  /* mapa ocupa a tela inteira, como no Waze */
+  #map{position:absolute;inset:0}
+  .panel{position:absolute;background:var(--surface);border-radius:18px;box-shadow:var(--float)}
+  /* painel esquerdo: ações */
+  .left{left:20px;top:20px;width:390px;padding:20px;display:flex;flex-direction:column;gap:14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;color:var(--primary);letter-spacing:-.3px}
+  .brand img{width:34px;height:34px}
+  .greet{font-size:22px;font-weight:700}
+  .sub{font-size:13px;color:var(--t2);margin-top:2px}
+  .field{display:flex;align-items:center;gap:10px;background:#F4F5F7;border-radius:12px;padding:11px 12px;font-size:14px;font-weight:600}
+  .field.ph{color:var(--t3);font-weight:500}
+  .field .r{margin-left:auto;color:var(--t3)}
+  .report{background:var(--primary);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center}
+  .report .ic{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+  .report b{font-size:16px;font-weight:800;display:block}
+  .report span{font-size:12px;color:rgba(34,40,49,.75);font-weight:500}
+  .route{border:1px solid var(--border);border-radius:16px;padding:14px}
+  .route h4{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .route h4 .b{width:30px;height:30px;border-radius:50%;background:rgba(255,157,0,.12);color:var(--primary);display:grid;place-items:center}
+  .route .stack{display:flex;gap:10px;align-items:stretch}
+  .route .dots{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0}
+  .route .dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--primary)}
+  .route .dots i.d{background:var(--high);border-color:var(--high)}
+  .route .dots s{flex:1;border-left:2px dotted var(--t3);margin:3px 0}
+  .route .fields{flex:1;display:flex;flex-direction:column;gap:8px}
+  .route .go{margin-top:10px;background:var(--t1);color:#fff;border-radius:12px;text-align:center;padding:10px;font-weight:700;font-size:14px}
+  .install{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--t2);border-top:1px solid #F1F3F6;padding-top:12px}
+  .install b{color:var(--primary)}
+  /* canto superior direito: SOS + perfil */
+  .topright{position:absolute;top:20px;right:20px;display:flex;gap:10px;align-items:center}
+  .sos{background:var(--high);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:10px 15px;display:flex;gap:6px;align-items:center;box-shadow:var(--float)}
+  .avatar{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:var(--float);display:grid;place-items:center}
+  /* painel direito: duas caixas */
+  .right{right:20px;top:78px;width:400px;bottom:20px;display:flex;flex-direction:column;gap:14px;background:none;box-shadow:none}
+  .box{background:#fff;border-radius:18px;box-shadow:var(--float);padding:16px 16px 4px;display:flex;flex-direction:column;min-height:0;flex:1}
+  .box h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .box h3 .pill{font-size:11px;font-weight:700;color:var(--t2);background:#F2F4F7;border-radius:999px;padding:3px 8px}
+  .box h3 .cnt{margin-left:auto;font-size:12px;color:var(--t3);font-weight:600}
+  .box .cap{font-size:12px;color:var(--t2);margin-top:2px}
+  .list{overflow:hidden;margin-top:8px;flex:1;position:relative}
+  .list::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(transparent,#fff)}
+  .item{display:flex;gap:11px;align-items:center;padding:9px 6px;border-top:1px solid #F1F3F6;border-radius:10px}
+  .item:first-child{border-top:0}
+  .item.hl{background:#FFF4E0;border-top-color:transparent}
+  .sev{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none;font-size:14px;font-weight:800}
+  .item .t{font-size:13.5px;font-weight:600}
+  .item .m{font-size:11.5px;color:var(--t2);margin-top:2px}
+  .item .d{margin-left:auto;font-size:11px;color:var(--t3);white-space:nowrap}
+  .src{width:34px;height:34px;border-radius:9px;background:#FCE7E7;color:#C4170C;font-weight:900;font-size:12px;display:grid;place-items:center;flex:none}
+  .news .t{line-height:1.3}
+  /* controles do mapa, à esquerda do painel direito */
+  .ctrls{position:absolute;right:440px;bottom:20px;display:flex;flex-direction:column;gap:10px}
+  .ctrl{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:var(--float);display:grid;place-items:center;color:var(--t1)}
+  .zoom{width:44px;border-radius:22px;background:#fff;box-shadow:var(--float);display:flex;flex-direction:column;align-items:center}
+  .zoom div{height:44px;display:grid;place-items:center;font-size:22px;font-weight:400}
+  .zoom hr{width:24px;border:0;border-top:1px solid var(--border)}
+  .ctrl.rep{background:var(--primary)}
+  /* popup de um alerta no mapa (hover vindo da lista) */
+  .pop{position:absolute;left:758px;top:296px;background:#fff;border-radius:14px;box-shadow:var(--float);padding:10px 12px;width:250px;font-size:12px;color:var(--t2)}
+  .pop b{display:block;color:var(--t1);font-size:13.5px}
+  .pop:after{content:"";position:absolute;left:24px;bottom:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+  .legend{position:absolute;left:430px;bottom:20px;background:rgba(255,255,255,.95);border-radius:999px;padding:8px 14px;font-size:12px;color:var(--t2);display:flex;gap:12px;box-shadow:var(--float)}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+  <!-- mapa de fundo (ilustrativo) -->
+  <svg id="map" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <rect width="1440" height="900" fill="#ECE9E2"/>
+    <path d="M0 0 L420 0 C380 180 460 300 380 470 C330 590 420 720 360 900 L0 900Z" fill="#9DC3C6"/>
+    <path d="M1440 640 C1200 600 1000 700 820 680 C700 670 640 760 600 900 L1440 900Z" fill="#9DC3C6"/>
+    <path d="M980 380 C1080 340 1200 380 1250 450 C1200 520 1060 520 990 470Z" fill="#CFE3C4"/>
+    <path d="M560 120 C620 100 700 130 690 190 C640 220 580 200 560 160Z" fill="#CFE3C4"/>
+    <g stroke="#fff" stroke-width="3" opacity=".9">
+      <path d="M430 60H1440M440 140H1440M420 220H1440M400 300H1440M390 380H1440M400 460H1440M410 540H1440M420 620H900"/>
+      <path d="M500 0V900M580 0V700M660 0V700M740 0V690M820 0V680M900 0V670M980 0V650M1060 0V640M1140 0V630M1220 0V620M1300 0V620M1380 0V630"/>
+    </g>
+    <g fill="none" stroke-linecap="round">
+      <path d="M430 760 C560 640 700 560 860 470 C1000 390 1150 300 1440 250" stroke="#F7D27A" stroke-width="12"/>
+      <path d="M700 0 C720 200 760 330 860 470 C930 560 980 640 1000 690" stroke="#F7D27A" stroke-width="10"/>
+      <path d="M1100 300 C1140 240 1200 200 1300 180" stroke="#E5484D" stroke-width="6" opacity=".8"/>
+      <path d="M760 330 C780 380 810 420 860 470" stroke="#F5A524" stroke-width="6" opacity=".9"/>
+    </g>
+    <text x="830" y="455" font-size="26" font-weight="700" fill="#4A5260" font-family="Segoe UI" letter-spacing="1">Belém</text>
+    <text x="1020" y="210" font-size="16" font-weight="600" fill="#6B7280" font-family="Segoe UI">Marco</text>
+    <text x="640" y="610" font-size="15" font-weight="600" fill="#6B7280" font-family="Segoe UI">Cidade Velha</text>
+    <text x="1130" y="430" font-size="13" fill="#5E7F55" font-family="Segoe UI">Parque do Utinga</text>
+    <!-- você -->
+    <circle cx="900" cy="360" r="70" fill="rgba(255,157,0,.12)"/>
+    <circle cx="900" cy="360" r="11" fill="#FF9D00" stroke="#fff" stroke-width="4"/>
+    <!-- alertas -->
+    <g stroke="#fff" stroke-width="3">
+      <circle cx="782" cy="392" r="15" fill="#E5484D"/><circle cx="960" cy="300" r="12" fill="#F5A524"/>
+      <circle cx="1010" cy="440" r="12" fill="#4CAF8C"/><circle cx="700" cy="250" r="12" fill="#E5484D"/>
+      <circle cx="860" cy="560" r="12" fill="#F5A524"/><circle cx="1150" cy="330" r="12" fill="#E5484D"/>
+      <circle cx="620" cy="470" r="12" fill="#4CAF8C"/><circle cx="1260" cy="520" r="12" fill="#F5A524"/>
+    </g>
+    <text x="777" y="397" font-size="14" font-weight="900" fill="#fff" font-family="Segoe UI">!</text>
+  </svg>
+
+  <!-- painel esquerdo -->
+  <div class="panel left">
+    <div class="brand"><img src="file:///C:/personal/BeeAware%20Backup%20v1%20-%20Live/assets/logo/veai_symbol.png">VêAí</div>
+    <div>
+      <div class="greet">Boa tarde</div>
+      <div class="sub">Fique bem informado e ajude sua comunidade.</div>
+    </div>
+    <div class="field"><svg class="i" style="color:var(--primary)"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Umarizal, Belém<svg class="i r"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
+    <div class="report"><div class="ic"><svg class="i" style="fill:#222831;stroke:#222831"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></div><div><b>Reportar</b><span>Compartilhe algo importante com a comunidade.</span></div></div>
+    <div class="route">
+      <h4><span class="b"><svg class="i" style="width:16px;height:16px"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 2v4M8 12l3-4 4 3 3 1"/></svg></span>Caminho Seguro</h4>
+      <div class="stack">
+        <div class="dots"><i></i><s></s><i class="d"></i></div>
+        <div class="fields">
+          <div class="field">Minha localização</div>
+          <div class="field ph">Para onde você vai?</div>
+        </div>
+      </div>
+      <div class="go">Comparar rotas mais seguras</div>
+    </div>
+    <div class="install"><svg class="i" style="width:16px;height:16px"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Tenha o VêAí no seu celular · <b>App Store</b> · <b>Google Play</b></div>
+  </div>
+
+  <!-- topo direito -->
+  <div class="topright">
+    <div class="sos"><svg class="i" style="width:15px;height:15px"><path d="M12 3v2M5 7l1.5 1.5M19 7l-1.5 1.5M6 18v-5a6 6 0 0 1 12 0v5M4 18h16v3H4z"/></svg>SOS 190</div>
+    <div class="avatar"><svg class="i"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></div>
+  </div>
+
+  <!-- painel direito: duas caixas -->
+  <div class="panel right">
+    <div class="box">
+      <h3>Atividade Recente <span class="pill">perto de você</span><span class="cnt">12 nos últimos 7 dias</span></h3>
+      <div class="list">
+        <div class="item hl"><div class="sev" style="background:var(--high)">!</div><div><div class="t">Roubo de celular</div><div class="m">Relato da comunidade · há 35 min</div></div><div class="d">a 220 m</div></div>
+        <div class="item"><div class="sev" style="background:var(--med)">⚠</div><div><div class="t">Semáforo apagado</div><div class="m">Relato da comunidade · há 1 h</div></div><div class="d">a 480 m</div></div>
+        <div class="item"><div class="sev" style="background:var(--low)">●</div><div><div class="t">Iluminação fraca na rua</div><div class="m">Relato da comunidade · há 3 h</div></div><div class="d">a 650 m</div></div>
+        <div class="item"><div class="sev" style="background:var(--high)">!</div><div><div class="t">Furto de veículo</div><div class="m">Dado oficial · SEGUP-PA · ontem</div></div><div class="d">a 900 m</div></div>
+        <div class="item"><div class="sev" style="background:var(--med)">⚠</div><div><div class="t">Atividade suspeita</div><div class="m">Relato da comunidade · ontem</div></div><div class="d">a 1,2 km</div></div>
+        <div class="item"><div class="sev" style="background:var(--low)">●</div><div><div class="t">Buraco na via</div><div class="m">Relato da comunidade · 2 dias</div></div><div class="d">a 1,4 km</div></div>
+      </div>
+    </div>
+    <div class="box news">
+      <h3>No noticiário — Pará</h3>
+      <div class="cap">Cobertura de uma área ampla, não da sua região exata.</div>
+      <div class="list">
+        <div class="item"><div class="src">g1</div><div><div class="t">Polícia prende suspeitos de assaltos a ônibus na Augusto Montenegro</div><div class="m">G1 PA · há 2 h</div></div></div>
+        <div class="item"><div class="src">g1</div><div><div class="t">Operação reforça policiamento no entorno do Ver-o-Peso</div><div class="m">G1 PA · há 5 h</div></div></div>
+        <div class="item"><div class="src">DOL</div><div><div class="t">Prefeitura amplia iluminação em vias com mais registros de furto</div><div class="m">Diário Online · ontem</div></div></div>
+        <div class="item"><div class="src">g1</div><div><div class="t">Trânsito: acidente bloqueia faixa da BR-316 em Ananindeua</div><div class="m">G1 PA · ontem</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- popup do alerta destacado na lista -->
+  <div class="pop"><b>Roubo de celular</b>Relato da comunidade · há 35 min · a 220 m</div>
+
+  <!-- legenda e controles do mapa -->
+  <div class="legend"><span><i class="dot" style="background:var(--high)"></i>Alta</span><span><i class="dot" style="background:var(--med)"></i>Média</span><span><i class="dot" style="background:var(--low)"></i>Baixa</span><span>· Dados oficiais e da comunidade</span></div>
+  <div class="ctrls">
+    <div class="ctrl rep"><svg class="i" style="fill:#222831;stroke:#222831"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></div>
+    <div class="ctrl"><svg class="i"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
+    <div class="zoom"><div>+</div><hr><div>−</div></div>
+  </div>
+</body>
+</html>
