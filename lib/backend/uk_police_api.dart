@@ -44,21 +44,23 @@ class UkPoliceApi {
 
     final client = http.Client();
     try {
-      for (final month in monthsToFetch) {
+      // Months are fetched in parallel: sequentially, 4 slow requests could
+      // add up to 4 x timeout before a single pin appeared.
+      await Future.wait(monthsToFetch.map((month) async {
         try {
           final url = Uri.parse(
             'https://data.police.uk/api/crimes-street/all-crime?lat=$lat&lng=$lng&date=$month',
           );
 
-          final res = await client.get(url).timeout(const Duration(seconds: 4));
+          final res = await client.get(url).timeout(const Duration(seconds: 10));
           if (res.statusCode != 200) {
             debugPrint(
                 'ℹ️ BeeAware: Month $month not available (${res.statusCode}).');
-            continue;
+            return;
           }
 
           final decoded = jsonDecode(res.body);
-          if (decoded is! List) continue;
+          if (decoded is! List) return;
 
           for (final row in decoded) {
             if (row is! Map) continue;
@@ -122,7 +124,7 @@ class UkPoliceApi {
         } catch (e) {
           debugPrint('⚠️ Police API error ($month): $e');
         }
-      }
+      }));
     } finally {
       client.close();
     }
