@@ -103,6 +103,8 @@ class BrazilSecurityApi {
       officialEventCategory: eventCategory,
       officialCity: city,
       officialState: state,
+      officialEventType: eventType,
+      officialNeighborhood: row['neighborhood'] as String?,
     );
   }
 
