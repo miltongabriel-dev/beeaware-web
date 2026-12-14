@@ -146,22 +146,25 @@ class IncidentStore {
         _fetchedCells.remove(key);
       }
 
-      bool changed = false;
-
+      // Linear merge (central London alone is ~7k official pins): the old
+      // per-pin indexWhere plus a full list copy was quadratic.
+      final next = [..._incidents];
+      final indexById = <String, int>{
+        for (var i = 0; i < next.length; i++) next[i].id: i,
+      };
       for (final o in official) {
-        final index = _incidents.indexWhere((i) => i.id == o.id);
-        if (index != -1) {
+        final index = indexById[o.id];
+        if (index != null) {
           // Refresh in place: the server copy always carries the full
           // official fields (city, neighbourhood, type, source).
-          _incidents = [..._incidents]..[index] = o;
-          changed = true;
+          next[index] = o;
         } else {
-          _incidents = [..._incidents, o];
-          changed = true;
+          indexById[o.id] = next.length;
+          next.add(o);
         }
       }
-
-      if (changed) {
+      if (official.isNotEmpty) {
+        _incidents = next;
         _emit();
       }
     } catch (_) {

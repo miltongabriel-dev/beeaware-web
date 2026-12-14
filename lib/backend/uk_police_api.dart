@@ -27,6 +27,9 @@ class UkPoliceApi {
   static bool covers(double lat, double lng) =>
       lat > 49.8 && lat < 60.9 && lng > -8.7 && lng < 1.9;
 
+  /// Per-month download budget. Central London months are 1.5-1.9 MB.
+  static const Duration _monthTimeout = Duration(seconds: 20);
+
   /// =========================
   /// FETCH INCIDENTS FOR MAP
   /// =========================
@@ -51,89 +54,101 @@ class UkPoliceApi {
     // Pega últimos 4 meses (já assumindo atraso de publicação)
     final monthsToFetch = _getLastMonths(count: 4, backMonths: 2);
 
+    // All months at once, not one after another: a central London month is
+    // 1.5-1.9 MB and took 6-10 s, so the old sequential 4 s-per-month
+    // fetch timed out on most of them and the map often stayed empty there.
     final client = http.Client();
+    final List<http.Response?> responses;
     try {
-      for (final month in monthsToFetch) {
-        try {
-          final url = Uri.parse(
+      responses = await Future.wait(monthsToFetch.map((month) => client
+          .get(Uri.parse(
             'https://data.police.uk/api/crimes-street/all-crime?lat=$lat&lng=$lng&date=$month',
-          );
-
-          final res = await client.get(url).timeout(const Duration(seconds: 4));
-          if (res.statusCode != 200) {
-            debugPrint(
-                'ℹ️ BeeAware: Month $month not available (${res.statusCode}).');
-            continue;
-          }
-
-          final decoded = jsonDecode(res.body);
-          if (decoded is! List) continue;
-
-          for (final row in decoded) {
-            if (row is! Map) continue;
-
-            final loc = row['location'];
-            if (loc is! Map) continue;
-
-            final latStr = loc['latitude']?.toString();
-            final lngStr = loc['longitude']?.toString();
-            if (latStr == null || lngStr == null) continue;
-
-            final crimeLat = double.tryParse(latStr);
-            final crimeLng = double.tryParse(lngStr);
-            if (crimeLat == null || crimeLng == null) continue;
-
-            final point = LatLng(crimeLat, crimeLng);
-            final meters = distance.as(LengthUnit.Meter, center, point);
-            if (meters > radiusMeters) continue;
-
-            String streetName = l10n.locationNotSpecified;
-            if (loc['street'] is Map) {
-              final s = (loc['street']['name'] as String?)?.trim();
-              if (s != null && s.isNotEmpty) streetName = s;
-            }
-
-            final category = (row['category'] as String?) ?? 'unknown';
-            final outcome = row['outcome_status']?['category'];
-            final categoryText = category.replaceAll('-', ' ');
-
-            final description = outcome != null
-                ? l10n.officialDescriptionWithOutcome(
-                    categoryText, streetName, outcome as String, month)
-                : l10n.officialDescriptionNoOutcome(
-                    categoryText, streetName, month);
-
-            final dedupeKey =
-                '$crimeLat|$crimeLng|$category|$month|$streetName';
-            if (seen.contains(dedupeKey)) continue;
-            seen.add(dedupeKey);
-
-            allIncidents.add(
-              MapIncident(
-                id: 'uk-${_generateFingerprint(
-                  lat: crimeLat,
-                  lng: crimeLng,
-                  category: category,
-                  month: month,
-                  street: streetName,
-                )}',
-                location: point,
-                severity: _mapSeverity(category),
-                category: 'Police report',
-                subcategory: category.replaceAll('-', ' '),
-                description: description,
-                dateTime: _parsePoliceMonth(month),
-                isOfficial: true,
-                source: 'UK Police',
-              ),
-            );
-          }
-        } catch (e) {
-          debugPrint('⚠️ Police API error ($month): $e');
-        }
-      }
+          ))
+          .timeout(_monthTimeout)
+          .then<http.Response?>((res) => res, onError: (Object e) {
+            debugPrint('⚠️ Police API error ($month): $e');
+            return null;
+          })));
     } finally {
       client.close();
+    }
+
+    for (var m = 0; m < monthsToFetch.length; m++) {
+      final month = monthsToFetch[m];
+      final res = responses[m];
+      if (res == null) continue;
+      try {
+        if (res.statusCode != 200) {
+          debugPrint(
+              'ℹ️ BeeAware: Month $month not available (${res.statusCode}).');
+          continue;
+        }
+
+        final decoded = jsonDecode(res.body);
+        if (decoded is! List) continue;
+
+        for (final row in decoded) {
+          if (row is! Map) continue;
+
+          final loc = row['location'];
+          if (loc is! Map) continue;
+
+          final latStr = loc['latitude']?.toString();
+          final lngStr = loc['longitude']?.toString();
+          if (latStr == null || lngStr == null) continue;
+
+          final crimeLat = double.tryParse(latStr);
+          final crimeLng = double.tryParse(lngStr);
+          if (crimeLat == null || crimeLng == null) continue;
+
+          final point = LatLng(crimeLat, crimeLng);
+          final meters = distance.as(LengthUnit.Meter, center, point);
+          if (meters > radiusMeters) continue;
+
+          String streetName = l10n.locationNotSpecified;
+          if (loc['street'] is Map) {
+            final s = (loc['street']['name'] as String?)?.trim();
+            if (s != null && s.isNotEmpty) streetName = s;
+          }
+
+          final category = (row['category'] as String?) ?? 'unknown';
+          final outcome = row['outcome_status']?['category'];
+          final categoryText = category.replaceAll('-', ' ');
+
+          final description = outcome != null
+              ? l10n.officialDescriptionWithOutcome(
+                  categoryText, streetName, outcome as String, month)
+              : l10n.officialDescriptionNoOutcome(
+                  categoryText, streetName, month);
+
+          final dedupeKey =
+              '$crimeLat|$crimeLng|$category|$month|$streetName';
+          if (seen.contains(dedupeKey)) continue;
+          seen.add(dedupeKey);
+
+          allIncidents.add(
+            MapIncident(
+              id: 'uk-${_generateFingerprint(
+                lat: crimeLat,
+                lng: crimeLng,
+                category: category,
+                month: month,
+                street: streetName,
+              )}',
+              location: point,
+              severity: _mapSeverity(category),
+              category: 'Police report',
+              subcategory: category.replaceAll('-', ' '),
+              description: description,
+              dateTime: _parsePoliceMonth(month),
+              isOfficial: true,
+              source: 'UK Police',
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('⚠️ Police API error ($month): $e');
+      }
     }
 
     return allIncidents;
@@ -209,16 +224,18 @@ class UkPoliceApi {
     final client = http.Client();
 
     try {
-      // ⚡ paralelismo controlado (web-friendly) + timeout
-      for (final m in months) {
-        await Future.delayed(const Duration(milliseconds: 35));
-        try {
-          final url = Uri.parse(
+      // In parallel with the same timeout as fetchForArea (see there): 12
+      // sequential 4 s attempts lost most central London months.
+      final responses = await Future.wait(months.map((m) => client
+          .get(Uri.parse(
             'https://data.police.uk/api/crimes-street/all-crime?lat=$lat&lng=$lng&date=$m',
-          );
+          ))
+          .timeout(_monthTimeout)
+          .then<http.Response?>((res) => res, onError: (Object _) => null)));
 
-          final res = await client.get(url).timeout(const Duration(seconds: 4));
-          if (res.statusCode != 200) continue;
+      for (final res in responses) {
+        try {
+          if (res == null || res.statusCode != 200) continue;
 
           final decoded = jsonDecode(res.body);
           if (decoded is List) {
