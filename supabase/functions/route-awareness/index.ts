@@ -27,7 +27,10 @@
 // enforced client-side (RouteAwarenessScreen), not here; this function
 // only returns geometry/distance/duration, no safety framing at all.
 
-const ORS_BASE = "https://api.openrouteservice.org/v2/directions";
+// api.openrouteservice.org was retired on 2026-11-24 (410 Gone, "Deprecated
+// HeiGIT API URL"); every route request failed from then on and the app
+// showed "No route found". Same API and keys, new host.
+const ORS_BASE = "https://api.heigit.org/openrouteservice/v2/directions";
 const DEFAULT_PROFILE = "foot-walking";
 
 // Perpendicular waypoint offset, scaled to the route's own straight-line
