@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VêAí launcher icon for Brazilian-Portuguese devices (the label already
+     switches via values-pt-rBR). Other locales keep @mipmap/ic_launcher
+     (BeeAware). Source: design/icons/veai-icon-1024.png. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_veai_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_veai_foreground"/>
+</adaptive-icon>
