@@ -71,6 +71,7 @@ import type {
   SecuritySourceAdapter,
   SourceHealth,
 } from "../types.ts";
+import { locateSingleZipEntry, type ZipEntryLocation } from "../../zip_entry.ts";
 
 const PAGE_URL = "https://www.ssp.rs.gov.br/dados-abertos";
 const IBGE_MUNICIPIOS_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/RS/municipios";
@@ -324,8 +325,9 @@ export class RsSspAdapter implements SecuritySourceAdapter {
   }
 }
 
-// Manual ZIP parsing + native DecompressionStream instead of a JS zip
-// library (jszip, used by prf.ts and pa_segup.ts) — measured necessity,
+// Manual ZIP parsing (locateSingleZipEntry, now in ../../zip_entry.ts) +
+// native DecompressionStream instead of a JS zip library (jszip, still
+// used by pa_segup.ts) — measured necessity,
 // not preference. JSZip decompressing this file held ~260-320MB of RSS
 // in local testing (its own JS-implemented inflate plus a full parsed
 // object model of the archive), and the deployed function failed with
@@ -338,48 +340,6 @@ export class RsSspAdapter implements SecuritySourceAdapter {
 // central directory instead, not the local header) measured at ~145MB
 // RSS for the same file locally (Node's zlib as a stand-in for Deno's
 // native decompressor) — headroom that actually fits.
-interface ZipEntryLocation {
-  compressedOffset: number;
-  compressedSize: number;
-  method: number;
-}
-
-function locateSingleZipEntry(zipBytes: Uint8Array): ZipEntryLocation {
-  const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
-
-  const EOCD_SIGNATURE = 0x06054b50;
-  let eocdOffset = -1;
-  const searchStart = Math.max(0, zipBytes.length - 65557); // EOCD + max comment length
-  for (let i = zipBytes.length - 22; i >= searchStart; i--) {
-    if (view.getUint32(i, true) === EOCD_SIGNATURE) {
-      eocdOffset = i;
-      break;
-    }
-  }
-  if (eocdOffset === -1) {
-    throw new Error("SSP-RS zip: End Of Central Directory record not found");
-  }
-
-  const centralDirOffset = view.getUint32(eocdOffset + 16, true);
-  const CENTRAL_DIR_SIGNATURE = 0x02014b50;
-  if (view.getUint32(centralDirOffset, true) !== CENTRAL_DIR_SIGNATURE) {
-    throw new Error("SSP-RS zip: central directory signature mismatch");
-  }
-
-  const method = view.getUint16(centralDirOffset + 10, true);
-  const compressedSize = view.getUint32(centralDirOffset + 20, true);
-  const localHeaderOffset = view.getUint32(centralDirOffset + 42, true);
-
-  const LOCAL_FILE_SIGNATURE = 0x04034b50;
-  if (view.getUint32(localHeaderOffset, true) !== LOCAL_FILE_SIGNATURE) {
-    throw new Error("SSP-RS zip: local file header signature mismatch");
-  }
-  const nameLength = view.getUint16(localHeaderOffset + 26, true);
-  const extraLength = view.getUint16(localHeaderOffset + 28, true);
-  const compressedOffset = localHeaderOffset + 30 + nameLength + extraLength;
-
-  return { compressedOffset, compressedSize, method };
-}
 
 function concatUint8Arrays(a: Uint8Array, b: Uint8Array): Uint8Array {
   const out = new Uint8Array(a.length + b.length);

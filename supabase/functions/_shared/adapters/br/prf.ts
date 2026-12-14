@@ -51,8 +51,8 @@
 //   otherwise              -> accident         / severity "low"
 // (2026 file breakdown: 2467 fatal, 6961 serious, 24266 low.)
 
-import JSZip from "https://esm.sh/jszip@3.10.1";
 import { computeConfidenceScore, defaultLocationConfidence } from "../../confidence.ts";
+import { locateSingleZipEntry } from "../../zip_entry.ts";
 import type {
   RawSecurityRecord,
   SecurityEvent,
@@ -110,6 +110,31 @@ function parseCsvLine(line: string, sep: string): string[] {
   }
   fields.push(cur);
   return fields;
+}
+
+// Only accidents from the last RECENT_WINDOW_DAYS are re-ingested on each
+// run. The source file is the whole year (61k rows / ~67 MB of events by
+// October 2026), and re-upserting all of it every day made the function
+// exceed its resource limit (HTTP 546), so nothing new landed after
+// 2026-09-01. Earlier months are already stored and kept by the 12-month
+// retention job; 120 days covers PRF's publication lag with room to spare.
+const RECENT_WINDOW_DAYS = 120;
+
+// Drops data rows older than `cutoff` (YYYY-MM-DD) before the full CSV
+// parse, by reading just the second field (data_inversa, unquoted ISO date
+// in the real file: `742921;2026-01-01;"quinta-feira";...`). Cheap prefix
+// check per line, so the expensive per-field parse only runs on rows kept.
+function keepRecentLines(text: string, cutoff: string): string {
+  const lines = text.split(/\r?\n/);
+  const kept = [lines[0]];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    const sep = line.indexOf(";");
+    if (sep < 0) continue;
+    const start = line[sep + 1] === '"' ? sep + 2 : sep + 1;
+    if (line.slice(start, start + 10) >= cutoff) kept.push(line);
+  }
+  return kept.join("\n");
 }
 
 function parseCsv(text: string, sep: string): Record<string, string>[] {
@@ -251,15 +276,21 @@ export class PrfAccidentsAdapter implements SecuritySourceAdapter {
       throw new Error(`PRF file download failed: ${res.status} ${res.statusText}`);
     }
 
-    const zip = await JSZip.loadAsync(await res.arrayBuffer());
-    const csvEntryName = Object.keys(zip.files).find((n) => n.toLowerCase().endsWith(".csv"));
-    if (!csvEntryName) {
-      throw new Error(`PRF zip for ${file.year} contains no .csv entry`);
+    // Native inflate instead of JSZip: ~70 ms vs ~590 ms for the 2026 file
+    // (18 MB of CSV), which matters under the function's CPU limit.
+    const zipBytes = new Uint8Array(await res.arrayBuffer());
+    const entry = locateSingleZipEntry(zipBytes);
+    if (entry.method !== 8) {
+      throw new Error(`PRF zip for ${file.year}: unsupported compression method ${entry.method}`);
     }
-
-    const csvBytes = await zip.files[csvEntryName].async("uint8array");
+    const compressed = zipBytes.subarray(entry.compressedOffset, entry.compressedOffset + entry.compressedSize);
+    const csvBytes = new Uint8Array(
+      await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw")))
+        .arrayBuffer(),
+    );
     const csvText = new TextDecoder("iso-8859-1").decode(csvBytes);
-    const rows = parseCsv(csvText, ";");
+    const cutoff = new Date(Date.now() - RECENT_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const rows = parseCsv(keepRecentLines(csvText, cutoff), ";");
 
     return rows.map(mapRowToEvent);
   }
