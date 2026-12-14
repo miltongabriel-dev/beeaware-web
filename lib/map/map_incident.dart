@@ -49,6 +49,14 @@ class MapIncident {
   final String? officialCity;
   final String? officialState;
 
+  /// Brazilian official-statistics events only (BrazilSecurityApi): the raw
+  /// event_type ("robbery") and neighbourhood ("UMARIZAL"), so
+  /// IncidentBottomSheet can build a readable headline and place line via
+  /// OfficialIncidentText. Null for every other source, which keeps the
+  /// older "{type} in {city}, {state}." sentence.
+  final String? officialEventType;
+  final String? officialNeighborhood;
+
   /// True when `location` is a city-level approximation (a municipality's
   /// polygon centroid, from a news article that only named a city/state —
   /// see NewsPinsApi) rather than a real reported point. Kept
@@ -81,6 +89,8 @@ class MapIncident {
     this.officialEventCategory,
     this.officialCity,
     this.officialState,
+    this.officialEventType,
+    this.officialNeighborhood,
     this.isApproximate = false,
     this.articleUrl,
   });

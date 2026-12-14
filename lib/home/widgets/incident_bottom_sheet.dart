@@ -7,6 +7,7 @@ import '/map/map_incident.dart';
 import '/report/report_icons.dart';
 import '/report/report_labels.dart';
 import '/theme/beeaware_theme.dart';
+import '/utils/official_incident_text.dart';
 import '/utils/relative_time.dart';
 
 class IncidentBottomSheet extends StatefulWidget {
@@ -114,9 +115,28 @@ class _IncidentBottomSheetState extends State<IncidentBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final categoryLabel = incident.isOfficial
-        ? ReportLabels.officialCategory(context, incident.officialEventCategory)
-        : ReportLabels.category(context, incident.category);
+    // Brazilian official statistics carry no narrative, only coded fields
+    // (type, "CELULAR/TRANSEUNTE", neighbourhood, time) — turned into a
+    // readable headline / place-and-time / source trio here, at render
+    // time, so it follows the active locale.
+    final brText = (incident.isOfficial && incident.officialEventType != null)
+        ? OfficialIncidentText.build(
+            languageCode: Localizations.localeOf(context).languageCode,
+            eventType: incident.officialEventType,
+            originalCategory: incident.subcategory,
+            neighborhood: incident.officialNeighborhood,
+            city: incident.officialCity,
+            state: incident.officialState,
+            occurredAt: incident.dateTime,
+            source: incident.source,
+          )
+        : null;
+    final categoryLabel = brText != null
+        ? brText.headline
+        : incident.isOfficial
+            ? ReportLabels.officialCategory(
+                context, incident.officialEventCategory)
+            : ReportLabels.category(context, incident.category);
     // Official events prefer whatever `description` the source adapter
     // already built (e.g. UkPoliceApi bakes in street/outcome/month —
     // real specifics of what happened, not just a category). BrazilSecurityApi
@@ -126,7 +146,9 @@ class _IncidentBottomSheetState extends State<IncidentBottomSheet> {
     // "in"/"em" connector is locale-dependent. Checking both city AND
     // state are non-empty (not just non-null — BrazilSecurityApi defaults
     // missing fields to '', not null) avoids a broken "X in , ." sentence.
-    final description = incident.isOfficial
+    final description = brText != null
+        ? brText.placeAndTime
+        : incident.isOfficial
         ? (incident.description.trim().isNotEmpty
             ? incident.description
             : (incident.officialCity != null &&
@@ -268,7 +290,15 @@ class _IncidentBottomSheetState extends State<IncidentBottomSheet> {
             // ---------------------------
             // SOURCE (external only)
             // ---------------------------
-            if (incident.isOfficial &&
+            if (brText != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                brText.sourceLine,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: BeeAwareTheme.textSecondary,
+                    ),
+              ),
+            ] else if (incident.isOfficial &&
                 incident.source != null &&
                 incident.source!.isNotEmpty) ...[
               const SizedBox(height: 8),

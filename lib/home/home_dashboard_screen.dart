@@ -22,6 +22,7 @@ import '../theme/app_card.dart';
 import '../theme/beeaware_theme.dart';
 import '../theme/emergency_sos.dart';
 import '../utils/geocoding.dart';
+import '../utils/official_incident_text.dart';
 import '../utils/preferred_country_code.dart';
 import '../utils/relative_time.dart';
 import 'widgets/incident_bottom_sheet.dart';
@@ -1417,11 +1418,33 @@ class _ActivityItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final categoryLabel = incident.isOfficial
-        ? ReportLabels.officialCategory(context, incident.officialEventCategory)
-        : ReportLabels.category(context, incident.category);
+    final brText = (incident.isOfficial && incident.officialEventType != null)
+        ? OfficialIncidentText.build(
+            languageCode: Localizations.localeOf(context).languageCode,
+            eventType: incident.officialEventType,
+            originalCategory: incident.subcategory,
+            neighborhood: incident.officialNeighborhood,
+            city: incident.officialCity,
+            state: incident.officialState,
+            occurredAt: incident.dateTime,
+            source: incident.source,
+          )
+        : null;
 
-    final place = incident.isOfficial
+    final categoryLabel = brText != null
+        ? brText.headline
+        : incident.isOfficial
+            ? ReportLabels.officialCategory(
+                context, incident.officialEventCategory)
+            : ReportLabels.category(context, incident.category);
+
+    final place = brText != null
+        ? [incident.officialNeighborhood, incident.officialCity]
+            .whereType<String>()
+            .where((s) => s.trim().isNotEmpty)
+            .map(OfficialIncidentText.prettyPlaceName)
+            .join(', ')
+        : incident.isOfficial
         ? [incident.officialCity, incident.officialState]
             .whereType<String>()
             .where((s) => s.isNotEmpty)
