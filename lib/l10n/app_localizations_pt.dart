@@ -1083,6 +1083,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get deleteAccountError =>
       'Não foi possível excluir sua conta agora. Tente novamente ou contate info@jagolabs.tech.';
+
+  @override
+  String get mapDataLoadFailed => 'Não foi possível carregar os dados do mapa.';
+
+  @override
+  String get retryButton => 'Tentar de novo';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

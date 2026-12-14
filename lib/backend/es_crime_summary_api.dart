@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'load_failures.dart';
 
 /// One Spanish municipio's aggregated crime counts (see
 /// supabase/migrations/20260903120000_municipio_es_crime_summary_rpc.sql)
@@ -77,6 +78,7 @@ class EsCrimeSummaryApi {
         'months_back': monthsBack,
       });
 
+      LoadFailures.succeeded('municipio_es_summary');
       if (rows is! List) return [];
 
       return rows
@@ -85,6 +87,7 @@ class EsCrimeSummaryApi {
           .whereType<MunicipioEsCrimeSummary>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('municipio_es_summary');
       return [];
     }
   }

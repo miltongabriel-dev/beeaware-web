@@ -465,5 +465,8 @@
   "deleteAccountConfirm": "Permanently delete",
   "deleteAccountCancel": "Cancel",
   "deleteAccountSuccess": "Your account has been deleted.",
-  "deleteAccountError": "Couldn't delete your account right now. Please try again or contact info@jagolabs.tech."
+  "deleteAccountError": "Couldn't delete your account right now. Please try again or contact info@jagolabs.tech.",
+
+  "mapDataLoadFailed": "Couldn't load map data.",
+  "retryButton": "Try again"
 }

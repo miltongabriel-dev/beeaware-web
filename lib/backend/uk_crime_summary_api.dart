@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'load_failures.dart';
 
 /// One Police Force Area's aggregated crime counts (see
 /// supabase/migrations/20260831140000_police_force_crime_summary_rpc.sql)
@@ -82,6 +83,7 @@ class UkCrimeSummaryApi {
         'months_back': monthsBack,
       });
 
+      LoadFailures.succeeded('police_force_summary');
       if (rows is! List) return [];
 
       return rows
@@ -90,6 +92,7 @@ class UkCrimeSummaryApi {
           .whereType<PoliceForceCrimeSummary>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('police_force_summary');
       return [];
     }
   }

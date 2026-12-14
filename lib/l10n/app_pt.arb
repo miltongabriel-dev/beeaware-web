@@ -362,5 +362,8 @@
   "deleteAccountConfirm": "Excluir permanentemente",
   "deleteAccountCancel": "Cancelar",
   "deleteAccountSuccess": "Sua conta foi excluída.",
-  "deleteAccountError": "Não foi possível excluir sua conta agora. Tente novamente ou contate info@jagolabs.tech."
+  "deleteAccountError": "Não foi possível excluir sua conta agora. Tente novamente ou contate info@jagolabs.tech.",
+
+  "mapDataLoadFailed": "Não foi possível carregar os dados do mapa.",
+  "retryButton": "Tentar de novo"
 }

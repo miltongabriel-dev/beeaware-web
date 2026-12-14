@@ -19,6 +19,14 @@ Future<AppLocalizations> _loadLocalizations() {
 }
 
 class UkPoliceApi {
+  /// data.police.uk only covers England, Wales and Northern Ireland, and
+  /// answers anything outside them with an error the browser reports as a
+  /// failed request. Asking it from São Paulo cost ~60 wasted requests per
+  /// map visit (4 months per viewport + 12 for the trend), so both entry
+  /// points bail out early outside this box.
+  static bool covers(double lat, double lng) =>
+      lat > 49.8 && lat < 60.9 && lng > -8.7 && lng < 1.9;
+
   /// =========================
   /// FETCH INCIDENTS FOR MAP
   /// =========================
@@ -33,6 +41,7 @@ class UkPoliceApi {
     required double lng,
     required double radiusMeters,
   }) async {
+    if (!covers(lat, lng)) return [];
     final List<MapIncident> allIncidents = [];
     final Set<String> seen = {};
     final distance = const Distance();
@@ -178,6 +187,8 @@ class UkPoliceApi {
     required double lat,
     required double lng,
   }) async {
+    // Also reached via refreshTrendBackground, which the map calls directly.
+    if (!covers(lat, lng)) return [];
     final now = DateTime.now();
 
     // evita refetch frequente

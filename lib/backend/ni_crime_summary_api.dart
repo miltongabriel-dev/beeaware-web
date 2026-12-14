@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'load_failures.dart';
 
 /// One Northern Ireland council's ("Local Government District", area_type
 /// 'LGD') aggregated crime counts (see
@@ -76,6 +77,7 @@ class NiCrimeSummaryApi {
         'months_back': monthsBack,
       });
 
+      LoadFailures.succeeded('lgd_summary');
       if (rows is! List) return [];
 
       return rows
@@ -84,6 +86,7 @@ class NiCrimeSummaryApi {
           .whereType<LgdCrimeSummary>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('lgd_summary');
       return [];
     }
   }

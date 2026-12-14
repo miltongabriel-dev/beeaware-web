@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'load_failures.dart';
 
 /// One German Bundesland's aggregated crime counts (see
 /// supabase/migrations/20260908120000_bundesland_de_crime_summary_rpc.sql)
@@ -77,6 +78,7 @@ class DeCrimeSummaryApi {
         'months_back': monthsBack,
       });
 
+      LoadFailures.succeeded('bundesland_de_summary');
       if (rows is! List) return [];
 
       return rows
@@ -85,6 +87,7 @@ class DeCrimeSummaryApi {
           .whereType<BundeslandDeCrimeSummary>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('bundesland_de_summary');
       return [];
     }
   }

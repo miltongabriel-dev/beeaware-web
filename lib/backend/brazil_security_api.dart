@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../map/map_incident.dart';
+import 'load_failures.dart';
 
 /// Brazil-side equivalent of UkPoliceApi.fetchForArea: bounded read of the
 /// BeeAware Brasil roadmap's security_events table (see
@@ -49,6 +50,7 @@ class BrazilSecurityApi {
         'max_age_days': _maxAgeDays,
       });
 
+      LoadFailures.succeeded('security_events');
       if (rows is! List) return [];
 
       return rows
@@ -57,6 +59,7 @@ class BrazilSecurityApi {
           .whereType<MapIncident>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('security_events');
       // Offline-friendly by design, same as UkPoliceApi.
       return [];
     }

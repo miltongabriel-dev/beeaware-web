@@ -58,6 +58,7 @@ import '../utils/geocoding.dart';
 import '../utils/preferred_country_code.dart';
 import 'desktop_map_chrome.dart';
 import '../config/app_brand.dart';
+import '../backend/load_failures.dart';
 
 enum IncidentTimeFilter {
   lastHour,
@@ -1190,11 +1191,15 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _incidents = data);
     });
 
+    LoadFailures.any.addListener(_onLoadFailuresChanged);
+
     // 🔥 Sync periódico (community)
-    _syncTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => IncidentStore.syncFromBackend(force: true),
-    );
+    _syncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      IncidentStore.syncFromBackend(force: true);
+      // Same 30s beat retries anything else that failed (backend outage),
+      // so the map fills itself back in once Supabase answers again.
+      if (LoadFailures.any.value) _retryFailedLoads();
+    });
 
     // 🔥 Primeiro carregamento rápido
     Future.microtask(() async {
@@ -1211,35 +1216,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // 🔥 Centro inicial do mapa
     _resolveInitialCenter();
 
-    // 🔥 Violência/crime por município (Brasil) — carregado uma vez,
-    // não depende do viewport como os pins (dataset pequeno: dezenas de
-    // municípios, não milhares de pontos).
-    BrazilCrimeSummaryApi.fetchSummary().then((summary) {
-      if (mounted) setState(() => _crimeSummary = summary);
-    });
-
-    // 🔥 Crime por Police Force Area (Reino Unido) — mesmo padrão do
-    // choropleth do Brasil acima: carregado uma vez, não por viewport.
-    UkCrimeSummaryApi.fetchSummary().then((summary) {
-      if (mounted) setState(() => _ukCrimeSummary = summary);
-    });
-    // 🔥 Crime por council (Irlanda do Norte) — pins já funcionavam via
-    // UkPoliceApi (query lat/lng), isso só acrescenta a mancha colorida.
-    NiCrimeSummaryApi.fetchSummary().then((summary) {
-      if (mounted) setState(() => _niCrimeSummary = summary);
-    });
-    PtCrimeSummaryApi.fetchSummary().then((summary) {
-      if (mounted) setState(() => _ptCrimeSummary = summary);
-    });
-    EsCrimeSummaryApi.fetchSummary().then((summary) {
-      if (mounted) setState(() => _esCrimeSummary = summary);
-    });
-    FrCrimeSummaryApi.fetchSummary().then((summary) {
-      if (mounted) setState(() => _frCrimeSummary = summary);
-    });
-    DeCrimeSummaryApi.fetchSummary().then((summary) {
-      if (mounted) setState(() => _deCrimeSummary = summary);
-    });
+    _loadCrimeSummaries();
 
     // 🔥 TREND carregado em background (UX premium)
     Future.microtask(() async {
@@ -1351,12 +1328,72 @@ class _HomeScreenState extends State<HomeScreen> {
     return inside;
   }
 
+  // Choropleth summaries: loaded once, not per viewport (see each API's
+  // header). [onlyFailing] re-requests just the ones whose last load
+  // failed — used by the automatic retry and the "try again" banner, so
+  // a backend outage doesn't leave the map uncoloured until a reload.
+  void _loadCrimeSummaries({bool onlyFailing = false}) {
+    bool due(String source) => !onlyFailing || LoadFailures.isFailing(source);
+
+    if (due('municipality_summary')) {
+      BrazilCrimeSummaryApi.fetchSummary().then((summary) {
+        if (mounted) setState(() => _crimeSummary = summary);
+      });
+    }
+    if (due('police_force_summary')) {
+      UkCrimeSummaryApi.fetchSummary().then((summary) {
+        if (mounted) setState(() => _ukCrimeSummary = summary);
+      });
+    }
+    if (due('lgd_summary')) {
+      NiCrimeSummaryApi.fetchSummary().then((summary) {
+        if (mounted) setState(() => _niCrimeSummary = summary);
+      });
+    }
+    if (due('concelho_summary')) {
+      PtCrimeSummaryApi.fetchSummary().then((summary) {
+        if (mounted) setState(() => _ptCrimeSummary = summary);
+      });
+    }
+    if (due('municipio_es_summary')) {
+      EsCrimeSummaryApi.fetchSummary().then((summary) {
+        if (mounted) setState(() => _esCrimeSummary = summary);
+      });
+    }
+    if (due('departement_fr_summary')) {
+      FrCrimeSummaryApi.fetchSummary().then((summary) {
+        if (mounted) setState(() => _frCrimeSummary = summary);
+      });
+    }
+    if (due('bundesland_de_summary')) {
+      DeCrimeSummaryApi.fetchSummary().then((summary) {
+        if (mounted) setState(() => _deCrimeSummary = summary);
+      });
+    }
+  }
+
+  void _onLoadFailuresChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Retries whatever map data failed to load: community incidents, the
+  /// choropleths and the official pins for the visible area (whose cell
+  /// IncidentStore already forgot on failure).
+  void _retryFailedLoads() {
+    if (LoadFailures.isFailing('incidents')) {
+      IncidentStore.syncFromBackend(force: true);
+    }
+    _loadCrimeSummaries(onlyFailing: true);
+    IncidentStore.syncOfficialForBounds(_mapController.camera.visibleBounds);
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();
     _clearHint();
     _subscription?.cancel();
     _syncTimer?.cancel();
+    LoadFailures.any.removeListener(_onLoadFailuresChanged);
     _boundsDebounce?.cancel();
     _routeFromController.dispose();
     _routeToController.dispose();
@@ -1738,7 +1775,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
 
           // ================= EMPTY STATE =================
-          if (!_isLoadingIncidents && visibleIncidents.isEmpty)
+          // Not while loads are failing: "no incidents" would be a false
+          // all-clear — the failure banner above speaks for the map instead.
+          if (!_isLoadingIncidents &&
+              visibleIncidents.isEmpty &&
+              !LoadFailures.any.value)
             Positioned.fill(
               left: _desktop ? DesktopMapChrome.leftInset : 0,
               right: _desktop ? DesktopMapChrome.rightInset : 0,
@@ -2370,6 +2411,52 @@ class _HomeScreenState extends State<HomeScreen> {
           // padrão de botão de emergência flutuante e inconfundível que
           // apps de segurança usam. No desktop ganha o botão de perfil ao
           // lado (não há barra inferior lá).
+          // Map data failed to load (backend down, timeouts): say so instead
+          // of showing an empty map that reads as "nothing happening here".
+          ValueListenableBuilder<bool>(
+            valueListenable: LoadFailures.any,
+            builder: (context, failing, _) {
+              if (!failing) return const SizedBox.shrink();
+              final loc = AppLocalizations.of(context)!;
+              return Positioned(
+                top: belowSearchTop,
+                left: overlayLeft,
+                right: overlayRight,
+                child: Center(
+                  child: Material(
+                    color: SemanticColors.errorSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    elevation: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cloud_off,
+                              size: 18, color: SemanticColors.errorText),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              loc.mapDataLoadFailed,
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  color: SemanticColors.errorText,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _retryFailedLoads,
+                            child: Text(loc.retryButton),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+
           Positioned(
             top: _desktop ? DesktopMapChrome.margin : 16,
             right: _desktop ? DesktopMapChrome.margin : 16,

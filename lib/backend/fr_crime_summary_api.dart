@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'load_failures.dart';
 
 /// One French département's aggregated crime counts (see
 /// supabase/migrations/20260907120000_departement_fr_crime_summary_rpc.sql)
@@ -79,6 +80,7 @@ class FrCrimeSummaryApi {
         'months_back': monthsBack,
       });
 
+      LoadFailures.succeeded('departement_fr_summary');
       if (rows is! List) return [];
 
       return rows
@@ -87,6 +89,7 @@ class FrCrimeSummaryApi {
           .whereType<DepartementFrCrimeSummary>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('departement_fr_summary');
       return [];
     }
   }

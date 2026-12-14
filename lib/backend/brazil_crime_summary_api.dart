@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'load_failures.dart';
 
 /// One municipality's aggregated crime counts (see
 /// supabase/migrations/20260821180000_rj_isp_and_choropleth.sql's
@@ -113,8 +114,10 @@ class BrazilCrimeSummaryApi {
         if (rows.length < _pageSize) break; // last page
         offset += _pageSize;
       }
+      LoadFailures.succeeded('municipality_summary');
       return all;
     } catch (_) {
+      LoadFailures.failed('municipality_summary');
       return [];
     }
   }

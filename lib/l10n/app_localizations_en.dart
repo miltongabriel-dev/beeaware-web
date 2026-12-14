@@ -1073,4 +1073,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountError =>
       'Couldn\'t delete your account right now. Please try again or contact info@jagolabs.tech.';
+
+  @override
+  String get mapDataLoadFailed => 'Couldn\'t load map data.';
+
+  @override
+  String get retryButton => 'Try again';
 }

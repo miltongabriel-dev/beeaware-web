@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../analytics/analytics.dart';
 import '../map/map_incident.dart';
+import 'load_failures.dart';
 
 class IncidentApi {
   static final SupabaseClient _client = Supabase.instance.client;
@@ -89,6 +90,7 @@ class IncidentApi {
           .gte('created_at', cutoff.toIso8601String())
           .order('created_at', ascending: false);
 
+      LoadFailures.succeeded('incidents');
       return (res as List)
           .map<MapIncident>(
             (e) => MapIncident.fromSupabase(e as Map<String, dynamic>),
@@ -96,6 +98,7 @@ class IncidentApi {
           .toList();
     } catch (e) {
       print('Erro na persistência: $e');
+      LoadFailures.failed('incidents');
       return [];
     }
   }

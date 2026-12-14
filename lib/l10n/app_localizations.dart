@@ -1816,6 +1816,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t delete your account right now. Please try again or contact info@jagolabs.tech.'**
   String get deleteAccountError;
+
+  /// No description provided for @mapDataLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load map data.'**
+  String get mapDataLoadFailed;
+
+  /// No description provided for @retryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retryButton;
 }
 
 class _AppLocalizationsDelegate

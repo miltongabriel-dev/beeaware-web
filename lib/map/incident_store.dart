@@ -9,6 +9,7 @@ import '../backend/incident_api.dart';
 import '../backend/uk_police_api.dart';
 import '../backend/brazil_security_api.dart';
 import '../backend/news_pins_api.dart';
+import '../backend/load_failures.dart';
 
 class IncidentStore {
   static List<MapIncident> _incidents = [];
@@ -135,6 +136,15 @@ class IncidentStore {
           radiusMeters: brazilRadius,
         ),
       ]).then((results) => results.expand((list) => list));
+
+      // Those fetchers return [] on error rather than throwing, so this
+      // cell would otherwise stay marked as fetched with nothing in it:
+      // after a backend outage the same area stayed empty until the page
+      // was reloaded. Forget it so the next camera move or retry tries again.
+      if (LoadFailures.isFailing('security_events') ||
+          LoadFailures.isFailing('news_pins')) {
+        _fetchedCells.remove(key);
+      }
 
       bool changed = false;
 

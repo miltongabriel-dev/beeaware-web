@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'load_failures.dart';
 
 /// One Portuguese concelho's aggregated crime counts (see
 /// supabase/migrations/20260902120000_concelho_crime_summary_rpc.sql)
@@ -77,6 +78,7 @@ class PtCrimeSummaryApi {
         'months_back': monthsBack,
       });
 
+      LoadFailures.succeeded('concelho_summary');
       if (rows is! List) return [];
 
       return rows
@@ -85,6 +87,7 @@ class PtCrimeSummaryApi {
           .whereType<ConcelhoCrimeSummary>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('concelho_summary');
       return [];
     }
   }

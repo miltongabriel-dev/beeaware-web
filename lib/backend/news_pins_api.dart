@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../map/map_incident.dart';
+import 'load_failures.dart';
 
 /// News-derived map pins — a deliberately separate source from
 /// BrazilSecurityApi.fetchForArea, not a relaxation of it.
@@ -46,6 +47,7 @@ class NewsPinsApi {
         'max_age_days': _maxAgeDays,
       });
 
+      LoadFailures.succeeded('news_pins');
       if (rows is! List) return [];
 
       return rows
@@ -54,6 +56,7 @@ class NewsPinsApi {
           .whereType<MapIncident>()
           .toList();
     } catch (_) {
+      LoadFailures.failed('news_pins');
       // Offline-friendly by design, same as BrazilSecurityApi.
       return [];
     }
