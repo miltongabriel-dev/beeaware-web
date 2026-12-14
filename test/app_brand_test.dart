@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<(bool, String)> _brandFor(WidgetTester tester, Locale locale) async {
-  late bool isVeAi;
-  late String title;
+/// Brand name plus a branded string, as a screen would build them.
+Future<(String, String)> _brandFor(WidgetTester tester, Locale locale) async {
+  late String name;
+  late String about;
   await tester.pumpWidget(MaterialApp(
     locale: locale,
     supportedLocales: const [Locale('pt'), Locale('pt', 'BR'), Locale('en')],
@@ -17,24 +18,42 @@ Future<(bool, String)> _brandFor(WidgetTester tester, Locale locale) async {
       GlobalCupertinoLocalizations.delegate,
     ],
     home: Builder(builder: (context) {
-      isVeAi = AppBrand.isVeAi(context);
-      title = AppLocalizations.of(context)!.appTitle;
+      name = AppBrand.name(context);
+      about = AppLocalizations.of(context)!.aboutBeeAware(name);
       return const SizedBox();
     }),
   ));
-  return (isVeAi, title);
+  return (name, about);
 }
 
 void main() {
+  // Tests run on the Dart VM, so there is no web page signal and the
+  // native rule (device language) applies.
   testWidgets('Brazilian Portuguese is branded VêAí', (tester) async {
-    expect(await _brandFor(tester, const Locale('pt', 'BR')), (true, 'VêAí'));
+    expect(await _brandFor(tester, const Locale('pt', 'BR')),
+        ('VêAí', 'Sobre o VêAí'));
   });
 
   testWidgets('European Portuguese and English stay BeeAware', (tester) async {
     expect(await _brandFor(tester, const Locale('pt', 'PT')),
-        (false, 'BeeAware'));
+        ('BeeAware', 'Sobre o BeeAware'));
     expect(await _brandFor(tester, const Locale('en', 'BR')),
-        (false, 'BeeAware'));
+        ('BeeAware', 'About BeeAware'));
+  });
+
+  testWidgets('branded strings take either name in any language',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: const [AppLocalizations.delegate],
+      supportedLocales: const [Locale('en')],
+      home: Builder(builder: (context) {
+        final loc = AppLocalizations.of(context)!;
+        expect(loc.signInToBeeAware(AppBrand.veAiName), 'Sign in to VêAí');
+        expect(loc.copyrightBeeAware(AppBrand.beeAwareName), '© BeeAware');
+        return const SizedBox();
+      }),
+    ));
   });
 
   test('a pt override follows the device region', () {

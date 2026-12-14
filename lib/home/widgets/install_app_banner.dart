@@ -10,6 +10,7 @@ import '../../root/pwa_bridge_stub.dart'
     if (dart.library.js) '../../root/pwa_bridge_web.dart' as pwa_bridge;
 import '../../theme/app_card.dart';
 import '../../theme/beeaware_theme.dart';
+import '../../config/app_brand.dart';
 
 /// Início-tab banner nudging mobile web visitors toward the real app:
 /// an App Store link on iOS (there's no installable-PWA concept Apple
@@ -88,8 +89,8 @@ class _InstallAppBannerState extends State<InstallAppBanner> {
                 children: [
                   Text(
                     isIos
-                        ? loc.installBannerIosTitle
-                        : loc.installBannerAndroidTitle,
+                        ? loc.installBannerIosTitle(AppBrand.name(context))
+                        : loc.installBannerAndroidTitle(AppBrand.name(context)),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

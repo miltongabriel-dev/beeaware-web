@@ -1,7 +1,6 @@
 {
   "@@locale": "pt",
 
-  "appTitle": "BeeAware",
 
   "close": "Fechar",
   "cancel": "Cancelar",
@@ -9,7 +8,7 @@
   "buyMore": "Comprar mais",
   "filters": "Filtros",
   "dataSources": "Fontes de dados",
-  "aboutBeeAware": "Sobre o BeeAware",
+  "aboutBeeAware": "Sobre o {brand}",
   "emergencyServices": "Serviços de emergência",
   "noDescriptionProvided": "Nenhuma descrição fornecida.",
   "continueButton": "Continuar",
@@ -151,7 +150,7 @@
 
   "callEmergencyNumber": "Ligar para emergência ({number})",
   "callNonEmergencyNumber": "Ligar para não-emergência ({number})",
-  "emergencyDisclaimer": "BeeAware não é um serviço de emergência.\nSe você estiver em perigo imediato, contate os serviços de emergência diretamente.",
+  "emergencyDisclaimer": "{brand} não é um serviço de emergência.\nSe você estiver em perigo imediato, contate os serviços de emergência diretamente.",
   "emergencyContactTitle": "Contato de emergência",
   "emergencyContactExplanation": "Cadastre alguém de confiança. Se você se sentir em perigo, o botão de SOS vai abrir o WhatsApp com sua localização atual já preenchida — você só confirma o envio. Isso não substitui ligar direto para os serviços de emergência; é um complemento.",
   "emergencyContactNameHint": "Nome do contato",
@@ -185,17 +184,17 @@
   "clearFilters": "Limpar",
   "filterResultCount": "{count, plural, one{{count} incidente} other{{count} incidentes}}",
 
-  "aboutBodyText": "BeeAware é uma plataforma comunitária de conscientização sobre segurança, feita para ajudar pessoas a se manterem informadas sobre incidentes não emergenciais na sua região.\n\nO app combina relatos da comunidade e dados oficiais publicamente disponíveis para melhorar a percepção situacional e apoiar decisões mais seguras no dia a dia.\n\nAs informações exibidas podem estar atrasadas, incompletas ou não verificadas, e não devem ser usadas como substituto dos serviços de emergência.\n\nO BeeAware não oferece monitoramento em tempo real e não é um sistema de resposta a emergências.",
-  "aboutDataSourcesBody": "O BeeAware exibe informações de segurança a partir de duas fontes principais:\n\n• Relatos anônimos enviados pela comunidade\n• Dados públicos abertos oficiais — fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nEssas fontes são usadas para melhorar a percepção situacional e não representam alertas em tempo real.",
+  "aboutBodyText": "{brand} é uma plataforma comunitária de conscientização sobre segurança, feita para ajudar pessoas a se manterem informadas sobre incidentes não emergenciais na sua região.\n\nO app combina relatos da comunidade e dados oficiais publicamente disponíveis para melhorar a percepção situacional e apoiar decisões mais seguras no dia a dia.\n\nAs informações exibidas podem estar atrasadas, incompletas ou não verificadas, e não devem ser usadas como substituto dos serviços de emergência.\n\nO {brand} não oferece monitoramento em tempo real e não é um sistema de resposta a emergências.",
+  "aboutDataSourcesBody": "O {brand} exibe informações de segurança a partir de duas fontes principais:\n\n• Relatos anônimos enviados pela comunidade\n• Dados públicos abertos oficiais — fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nEssas fontes são usadas para melhorar a percepção situacional e não representam alertas em tempo real.",
   "privacyAnonymityTitle": "Privacidade e anonimato",
-  "privacyAnonymityBody": "O BeeAware é projetado com privacidade por padrão.\nNenhuma informação de identificação pessoal é necessária.\nOs relatos são anônimos e os dados de localização se limitam ao necessário para exibir os incidentes no mapa.",
+  "privacyAnonymityBody": "O {brand} é projetado com privacidade por padrão.\nNenhuma informação de identificação pessoal é necessária.\nOs relatos são anônimos e os dados de localização se limitam ao necessário para exibir os incidentes no mapa.",
   "privacyPolicyButton": "Política de Privacidade",
   "termsOfServiceButton": "Termos de Serviço",
-  "copyrightBeeAware": "© BeeAware",
+  "copyrightBeeAware": "© {brand}",
 
-  "officialLegendBody": "O BeeAware mostra dois tipos de relato:\n\n• Relatos da comunidade (envios anônimos de usuários)\n• Dados abertos oficiais — registros de segurança pública de fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nItens oficiais são exibidos com um pino distinto. Eles são incluídos para percepção situacional e não são alertas de emergência em tempo real.",
+  "officialLegendBody": "O {brand} mostra dois tipos de relato:\n\n• Relatos da comunidade (envios anônimos de usuários)\n• Dados abertos oficiais — registros de segurança pública de fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nItens oficiais são exibidos com um pino distinto. Eles são incluídos para percepção situacional e não são alertas de emergência em tempo real.",
 
-  "signInToBeeAware": "Entrar no BeeAware",
+  "signInToBeeAware": "Entrar no {brand}",
   "signedIn": "Conectado",
   "secureLoginGoogleEmail": "Login seguro · Google ou E-mail",
   "tokensAvailable": "{count, plural, one{{count} token disponível} other{{count} tokens disponíveis}}",
@@ -230,10 +229,10 @@
   "installAppTooltip": "Instalar App",
   "shareReportTooltip": "Compartilhar um relato de segurança local",
 
-  "installBannerIosTitle": "Tenha o BeeAware no seu iPhone",
+  "installBannerIosTitle": "Tenha o {brand} no seu iPhone",
   "installBannerIosBody": "Alertas mais rápidos e o botão SOS direto na tela inicial.",
   "installBannerIosCta": "Baixar na App Store",
-  "installBannerAndroidTitle": "Instale o BeeAware",
+  "installBannerAndroidTitle": "Instale o {brand}",
   "installBannerAndroidBody": "Adicione à tela inicial para abrir mais rápido e ter o SOS a um toque.",
   "installBannerAndroidCta": "Instalar",
 

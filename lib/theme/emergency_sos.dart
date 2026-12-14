@@ -8,6 +8,7 @@ import '../backend/emergency_contact_api.dart';
 import '../config/emergency_numbers.dart';
 import '../l10n/app_localizations.dart';
 import 'beeaware_theme.dart';
+import '../config/app_brand.dart';
 
 /// The red "SOS {number}" pill — shared by the Início dashboard and the
 /// Mapa screen (previously a private widget on the map screen only, now
@@ -153,7 +154,7 @@ void showEmergencySheet(
               ),
             const SizedBox(height: 12),
             Text(
-              loc.emergencyDisclaimer,
+              loc.emergencyDisclaimer(AppBrand.name(context)),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12,

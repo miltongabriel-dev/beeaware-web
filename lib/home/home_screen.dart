@@ -2812,7 +2812,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Center(
                           child: Text(
-                            loc.aboutBeeAware,
+                            loc.aboutBeeAware(AppBrand.name(context)),
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
@@ -2822,7 +2822,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 16),
 
                         Text(
-                          loc.aboutBodyText,
+                          loc.aboutBodyText(AppBrand.name(context)),
                           style: const TextStyle(fontSize: 14, height: 1.5),
                         ),
 
@@ -2839,7 +2839,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 6),
 
                         Text(
-                          loc.aboutDataSourcesBody,
+                          loc.aboutDataSourcesBody(AppBrand.name(context)),
                           style: const TextStyle(fontSize: 14),
                         ),
 
@@ -2855,7 +2855,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 6),
 
                         Text(
-                          loc.privacyAnonymityBody,
+                          loc.privacyAnonymityBody(AppBrand.name(context)),
                           style: const TextStyle(fontSize: 14),
                         ),
 
@@ -2892,7 +2892,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        loc.copyrightBeeAware,
+                        loc.copyrightBeeAware(AppBrand.name(context)),
                         style: const TextStyle(
                           fontSize: 12,
                           color: BeeAwareTheme.textSecondary,
@@ -2934,7 +2934,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                loc.officialLegendBody,
+                loc.officialLegendBody(AppBrand.name(context)),
                 style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 12),
@@ -3077,7 +3077,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Text(
                               user == null
-                                  ? loc.signInToBeeAware
+                                  ? loc.signInToBeeAware(AppBrand.name(context))
                                   : (user.email ?? loc.signedIn),
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -3179,7 +3179,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             _menuItem(
               icon: PhosphorIconsRegular.info,
-              label: loc.aboutBeeAware,
+              label: loc.aboutBeeAware(AppBrand.name(context)),
               onTap: () {
                 _closeMenu();
                 _showAboutSheet(rootContext);

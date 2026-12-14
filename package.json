@@ -1,0 +1,9 @@
+{
+  "name": "beeaware-web-edge",
+  "private": true,
+  "type": "module",
+  "description": "Only for Vercel's Routing Middleware (middleware.js). The app itself is Flutter; see vercel-build.sh.",
+  "dependencies": {
+    "@vercel/functions": "^4.0.0"
+  }
+}
