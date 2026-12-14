@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
+import '../config/layout.dart';
 import '../home/home_dashboard_screen.dart';
 import '../home/home_screen.dart';
 import '../report/report_category_screen.dart';
@@ -89,6 +90,27 @@ class _RootScreenState extends State<RootScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Desktop (wide windows): no tabs. The live map fills the window and
+    // the Início content floats over it in panels, Waze Live Map style —
+    // the dashboard builds the panels, the map draws them
+    // (DesktopMapChrome). Reportar and Perfil are reached from the panels,
+    // so there is no bottom bar either.
+    if (isDesktopLayout(context)) {
+      return Scaffold(
+        backgroundColor: BeeAwareTheme.background,
+        body: HomeDashboardScreen(
+          onOpenProfile: _openProfile,
+          onOpenMap: _openMapAt,
+          onOpenRoute: _openRouteMode,
+          desktopMapBuilder: (chrome) => HomeScreen(
+            focusLocation: _mapFocusLocation,
+            routeModeRequestId: _routeModeRequestId,
+            desktop: chrome,
+          ),
+        ),
+      );
+    }
+
     // IndexedStack keeps every tab mounted (map camera position, open
     // filters, etc. all survive switching tabs) — the same reason
     // HomeScreen's periodic incident sync keeps running regardless of

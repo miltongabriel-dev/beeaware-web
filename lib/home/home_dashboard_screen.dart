@@ -27,6 +27,8 @@ import '../utils/relative_time.dart';
 import 'widgets/incident_bottom_sheet.dart';
 import 'widgets/install_app_banner.dart';
 import '../config/app_brand.dart';
+import '../config/app_config.dart';
+import 'desktop_map_chrome.dart';
 
 /// The "Início" tab: greeting, current location, a full-width "Reportar"
 /// CTA, a short line on where the data comes from, and a "Atividade
@@ -40,11 +42,17 @@ class HomeDashboardScreen extends StatefulWidget {
   final void Function(LatLng? point) onOpenMap;
   final VoidCallback onOpenRoute;
 
+  /// Desktop layout only (see RootScreen): builds the live map that fills
+  /// the window, given the panels this screen provides to float over it
+  /// (DesktopMapChrome). null = the mobile Início tab.
+  final Widget Function(DesktopMapChrome chrome)? desktopMapBuilder;
+
   const HomeDashboardScreen({
     super.key,
     required this.onOpenProfile,
     required this.onOpenMap,
     required this.onOpenRoute,
+    this.desktopMapBuilder,
   });
 
   @override
@@ -97,6 +105,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   List<NewsItem> _news = const [];
   bool _newsLoaded = false;
 
+  // Desktop: links the activity list to the map (see DesktopMapChrome).
+  final ValueNotifier<MapIncident?> _hoveredIncident = ValueNotifier(null);
+  final ValueNotifier<MapIncident?> _focusedIncident = ValueNotifier(null);
+
   @override
   void initState() {
     super.initState();
@@ -110,6 +122,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   @override
   void dispose() {
     _subscription?.cancel();
+    _hoveredIncident.dispose();
+    _focusedIncident.dispose();
     super.dispose();
   }
 
@@ -304,10 +318,83 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
+  /// Reportar: the screen's main action, in both the mobile list and the
+  /// desktop left panel.
+  Widget _buildReportCta(AppLocalizations loc) {
+    return Material(
+      color: BeeAwareTheme.primary,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: _openReport,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  PhosphorIconsFill.flag,
+                  color: BeeAwareTheme.textPrimary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      loc.reportBarLabel,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: BeeAwareTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      loc.homeReportCta,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: BeeAwareTheme.textPrimary
+                            .withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final nearest = _nearestIncidents();
+
+    final desktopMapBuilder = widget.desktopMapBuilder;
+    if (desktopMapBuilder != null) {
+      return desktopMapBuilder(DesktopMapChrome(
+        leftPanel: (context, routeSection) =>
+            _buildDesktopLeftPanel(context, loc, routeSection),
+        rightPanel: _buildDesktopRightPanel(loc, nearest),
+        onOpenProfile: widget.onOpenProfile,
+        highlighted: _hoveredIncident,
+        focusRequest: _focusedIncident,
+      ));
+    }
 
     return Scaffold(
       backgroundColor: BeeAwareTheme.background,
@@ -443,62 +530,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             // padrão do tema: precisa de mais raio de borda e mais altura
             // do que o resto do app usa para ganhar o peso visual de
             // destaque principal da tela.
-            Material(
-              color: BeeAwareTheme.primary,
-              borderRadius: BorderRadius.circular(20),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: _openReport,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          PhosphorIconsFill.flag,
-                          color: BeeAwareTheme.textPrimary,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              loc.reportBarLabel,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: BeeAwareTheme.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              loc.homeReportCta,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: BeeAwareTheme.textPrimary
-                                    .withValues(alpha: 0.75),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            _buildReportCta(loc),
             const SizedBox(height: AppSpacing.md),
 
             // "Mind the Path" — route safety, promoted here from a small
@@ -663,6 +695,283 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       ),
     );
   }
+
+  // ================= DESKTOP PANELS =================
+  // Waze Live Map pattern: the live map fills the window and these float
+  // over it. Left: who/where + actions (Reportar, Caminho Seguro). Right:
+  // Atividade Recente and the news, each in its own scrolling box.
+
+  static final List<BoxShadow> _floatingShadow = [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.14),
+      blurRadius: 18,
+      offset: const Offset(0, 4),
+    ),
+  ];
+
+  BoxDecoration get _floatingPanel => BoxDecoration(
+        color: BeeAwareTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: _floatingShadow,
+      );
+
+  Widget _buildDesktopLeftPanel(
+      BuildContext context, AppLocalizations loc, Widget routeSection) {
+    return Container(
+      decoration: _floatingPanel,
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg + 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  AppBrand.symbol(context, width: 34, height: 34),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    AppBrand.name(context),
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      color: BeeAwareTheme.primary,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                _timeGreeting(loc),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: BeeAwareTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                loc.homeSubtitle,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: BeeAwareTheme.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _buildDesktopLocationField(loc),
+              const SizedBox(height: AppSpacing.md),
+              _buildReportCta(loc),
+              const SizedBox(height: AppSpacing.lg),
+              routeSection,
+              if (kIsWeb) ...[
+                const SizedBox(height: AppSpacing.md),
+                const Divider(height: 1),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    const Icon(PhosphorIconsRegular.deviceMobile,
+                        size: 16, color: BeeAwareTheme.textSecondary),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        loc.installBannerIosTitle(AppBrand.name(context)),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: BeeAwareTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => launchUrl(
+                        Uri.parse(AppConfig.appStoreUrl),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      child: const Text('App Store'),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Same behaviour as the mobile location pill (tap = pick an address,
+  /// crosshair = back to GPS), styled as a field like Waze's inputs.
+  Widget _buildDesktopLocationField(AppLocalizations loc) {
+    return Material(
+      color: const Color(0xFFF4F5F7),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: _openAddressPicker,
+        child: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.md),
+          child: Row(
+            children: [
+              const Icon(PhosphorIconsRegular.mapPin,
+                  color: BeeAwareTheme.primary, size: 20),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  _locationLoading
+                      ? loc.homeLocationLoading
+                      : (_locationLabel ?? loc.homeLocationUnavailable),
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: BeeAwareTheme.textPrimary,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: loc.routeAwarenessUseMyLocation,
+                icon: const Icon(PhosphorIconsRegular.crosshairSimple,
+                    color: BeeAwareTheme.textSecondary, size: 20),
+                onPressed: () {
+                  setState(() => _locationLoading = true);
+                  _loadLocation();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopRightPanel(
+      AppLocalizations loc, List<MapIncident> nearest) {
+    return Column(
+      children: [
+        Expanded(
+          child: _buildDesktopBox(
+            title: loc.areaIntelligenceRecent,
+            child: nearest.isEmpty
+                ? _desktopEmptyText(loc.recentActivityEmpty)
+                : ListView.separated(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                    itemCount: nearest.length,
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(height: AppSpacing.sm),
+                    itemBuilder: (context, i) {
+                      final incident = nearest[i];
+                      return MouseRegion(
+                        onEnter: (_) => _hoveredIncident.value = incident,
+                        onExit: (_) {
+                          if (_hoveredIncident.value == incident) {
+                            _hoveredIncident.value = null;
+                          }
+                        },
+                        child: _ActivityItem(
+                          incident: incident,
+                          distanceLabel: _userLocation == null
+                              ? null
+                              : loc.distanceAway(_formatDistance(
+                                  _distanceCalc.as(LengthUnit.Meter,
+                                      _userLocation!, incident.location))),
+                          onTap: () {
+                            // Re-set even if it is the same incident, so a
+                            // second click pans back to it.
+                            _focusedIncident.value = null;
+                            _focusedIncident.value = incident;
+                            _openIncident(incident);
+                          },
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md + 2),
+        Expanded(
+          child: _buildDesktopBox(
+            title: loc.newsSectionTitle(_newsStateLabel),
+            subtitle: loc.newsSectionSubtitle,
+            child: !_newsLoaded
+                ? const Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : _news.isEmpty
+                    ? _desktopEmptyText(loc.newsSectionEmpty)
+                    : ListView.separated(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                        itemCount: _news.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: AppSpacing.sm),
+                        itemBuilder: (context, i) {
+                          final item = _news[i];
+                          return _NewsCard(
+                            item: item,
+                            onTap: item.articleUrl == null
+                                ? null
+                                : () => _openArticle(item.articleUrl!),
+                          );
+                        },
+                      ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktopBox({
+    required String title,
+    String? subtitle,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      decoration: _floatingPanel,
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: BeeAwareTheme.textPrimary,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 12,
+                color: BeeAwareTheme.textSecondary,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+
+  Widget _desktopEmptyText(String text) => Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.xs),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13,
+            color: BeeAwareTheme.textSecondary,
+          ),
+        ),
+      );
 }
 
 /// Replaces the old "Explorar" 3-card grid (Dados públicos/Notícias/
