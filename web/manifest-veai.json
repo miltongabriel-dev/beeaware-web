@@ -1,0 +1,36 @@
+{
+    "name": "VêAí",
+    "short_name": "VêAí",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#FFF8EA",
+    "theme_color": "#FF9D00",
+    "description": "Plataforma comunitária de segurança.",
+    "lang": "pt-BR",
+    "orientation": "portrait-any",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/VeAi-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/VeAi-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/VeAi-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/VeAi-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

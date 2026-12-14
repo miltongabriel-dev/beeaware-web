@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'BeeAware';
-
-  @override
   String get close => 'Close';
 
   @override
@@ -30,7 +27,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataSources => 'Data sources';
 
   @override
-  String get aboutBeeAware => 'About BeeAware';
+  String aboutBeeAware(String brand) {
+    return 'About $brand';
+  }
 
   @override
   String get emergencyServices => 'Emergency services';
@@ -542,8 +541,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get emergencyDisclaimer =>
-      'BeeAware is not an emergency service.\nIf you are in immediate danger, contact emergency services directly.';
+  String emergencyDisclaimer(String brand) {
+    return '$brand is not an emergency service.\nIf you are in immediate danger, contact emergency services directly.';
+  }
 
   @override
   String sosBarLabel(String number) {
@@ -601,19 +601,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get aboutBodyText =>
-      'BeeAware is a community safety awareness platform designed to help people stay informed about non-emergency incidents in their local area.\n\nThe app combines community reports and publicly available official data to improve situational awareness and support safer daily decisions.\n\nInformation shown may be delayed, incomplete, or unverified and should not be used as a substitute for emergency services.\n\nBeeAware does not provide real-time monitoring and is not an emergency response system.';
+  String aboutBodyText(String brand) {
+    return '$brand is a community safety awareness platform designed to help people stay informed about non-emergency incidents in their local area.\n\nThe app combines community reports and publicly available official data to improve situational awareness and support safer daily decisions.\n\nInformation shown may be delayed, incomplete, or unverified and should not be used as a substitute for emergency services.\n\n$brand does not provide real-time monitoring and is not an emergency response system.';
+  }
 
   @override
-  String get aboutDataSourcesBody =>
-      'BeeAware displays safety information from two main sources:\n\n• Anonymous community reports submitted by users\n• Official open public data — government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nThese sources are used to improve situational awareness and do not represent real-time alerts.';
+  String aboutDataSourcesBody(String brand) {
+    return '$brand displays safety information from two main sources:\n\n• Anonymous community reports submitted by users\n• Official open public data — government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nThese sources are used to improve situational awareness and do not represent real-time alerts.';
+  }
 
   @override
   String get privacyAnonymityTitle => 'Privacy & anonymity';
 
   @override
-  String get privacyAnonymityBody =>
-      'BeeAware is designed with privacy by default.\nNo personal identifying information is required.\nReports are anonymous and location data is limited to what is necessary to display incidents on the map.';
+  String privacyAnonymityBody(String brand) {
+    return '$brand is designed with privacy by default.\nNo personal identifying information is required.\nReports are anonymous and location data is limited to what is necessary to display incidents on the map.';
+  }
 
   @override
   String get privacyPolicyButton => 'Privacy Policy';
@@ -622,14 +625,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termsOfServiceButton => 'Terms of Service';
 
   @override
-  String get copyrightBeeAware => '© BeeAware';
+  String copyrightBeeAware(String brand) {
+    return '© $brand';
+  }
 
   @override
-  String get officialLegendBody =>
-      'BeeAware shows two types of reports:\n\n• Community reports (anonymous user submissions)\n• Official open data — public safety records from government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nOfficial items are displayed with a distinct pin. They are included for situational awareness and are not real-time emergency alerts.';
+  String officialLegendBody(String brand) {
+    return '$brand shows two types of reports:\n\n• Community reports (anonymous user submissions)\n• Official open data — public safety records from government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nOfficial items are displayed with a distinct pin. They are included for situational awareness and are not real-time emergency alerts.';
+  }
 
   @override
-  String get signInToBeeAware => 'Sign in to BeeAware';
+  String signInToBeeAware(String brand) {
+    return 'Sign in to $brand';
+  }
 
   @override
   String get signedIn => 'Signed in';
@@ -726,7 +734,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareReportTooltip => 'Share a local safety report';
 
   @override
-  String get installBannerIosTitle => 'Get BeeAware on your iPhone';
+  String installBannerIosTitle(String brand) {
+    return 'Get $brand on your iPhone';
+  }
 
   @override
   String get installBannerIosBody =>
@@ -736,7 +746,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get installBannerIosCta => 'Download on the App Store';
 
   @override
-  String get installBannerAndroidTitle => 'Install BeeAware';
+  String installBannerAndroidTitle(String brand) {
+    return 'Install $brand';
+  }
 
   @override
   String get installBannerAndroidBody =>

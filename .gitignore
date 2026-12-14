@@ -33,3 +33,6 @@ Thumbs.db
 *.jks
 *.keystore
 android/key.properties
+
+# Vercel middleware dependency (package.json)
+node_modules/

@@ -9,9 +9,6 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
-  String get appTitle => 'BeeAware';
-
-  @override
   String get close => 'Fechar';
 
   @override
@@ -30,7 +27,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get dataSources => 'Fontes de dados';
 
   @override
-  String get aboutBeeAware => 'Sobre o BeeAware';
+  String aboutBeeAware(String brand) {
+    return 'Sobre o $brand';
+  }
 
   @override
   String get emergencyServices => 'Serviços de emergência';
@@ -549,8 +548,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get emergencyDisclaimer =>
-      'BeeAware não é um serviço de emergência.\nSe você estiver em perigo imediato, contate os serviços de emergência diretamente.';
+  String emergencyDisclaimer(String brand) {
+    return '$brand não é um serviço de emergência.\nSe você estiver em perigo imediato, contate os serviços de emergência diretamente.';
+  }
 
   @override
   String sosBarLabel(String number) {
@@ -608,19 +608,22 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get aboutBodyText =>
-      'BeeAware é uma plataforma comunitária de conscientização sobre segurança, feita para ajudar pessoas a se manterem informadas sobre incidentes não emergenciais na sua região.\n\nO app combina relatos da comunidade e dados oficiais publicamente disponíveis para melhorar a percepção situacional e apoiar decisões mais seguras no dia a dia.\n\nAs informações exibidas podem estar atrasadas, incompletas ou não verificadas, e não devem ser usadas como substituto dos serviços de emergência.\n\nO BeeAware não oferece monitoramento em tempo real e não é um sistema de resposta a emergências.';
+  String aboutBodyText(String brand) {
+    return '$brand é uma plataforma comunitária de conscientização sobre segurança, feita para ajudar pessoas a se manterem informadas sobre incidentes não emergenciais na sua região.\n\nO app combina relatos da comunidade e dados oficiais publicamente disponíveis para melhorar a percepção situacional e apoiar decisões mais seguras no dia a dia.\n\nAs informações exibidas podem estar atrasadas, incompletas ou não verificadas, e não devem ser usadas como substituto dos serviços de emergência.\n\nO $brand não oferece monitoramento em tempo real e não é um sistema de resposta a emergências.';
+  }
 
   @override
-  String get aboutDataSourcesBody =>
-      'O BeeAware exibe informações de segurança a partir de duas fontes principais:\n\n• Relatos anônimos enviados pela comunidade\n• Dados públicos abertos oficiais — fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nEssas fontes são usadas para melhorar a percepção situacional e não representam alertas em tempo real.';
+  String aboutDataSourcesBody(String brand) {
+    return 'O $brand exibe informações de segurança a partir de duas fontes principais:\n\n• Relatos anônimos enviados pela comunidade\n• Dados públicos abertos oficiais — fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nEssas fontes são usadas para melhorar a percepção situacional e não representam alertas em tempo real.';
+  }
 
   @override
   String get privacyAnonymityTitle => 'Privacidade e anonimato';
 
   @override
-  String get privacyAnonymityBody =>
-      'O BeeAware é projetado com privacidade por padrão.\nNenhuma informação de identificação pessoal é necessária.\nOs relatos são anônimos e os dados de localização se limitam ao necessário para exibir os incidentes no mapa.';
+  String privacyAnonymityBody(String brand) {
+    return 'O $brand é projetado com privacidade por padrão.\nNenhuma informação de identificação pessoal é necessária.\nOs relatos são anônimos e os dados de localização se limitam ao necessário para exibir os incidentes no mapa.';
+  }
 
   @override
   String get privacyPolicyButton => 'Política de Privacidade';
@@ -629,14 +632,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get termsOfServiceButton => 'Termos de Serviço';
 
   @override
-  String get copyrightBeeAware => '© BeeAware';
+  String copyrightBeeAware(String brand) {
+    return '© $brand';
+  }
 
   @override
-  String get officialLegendBody =>
-      'O BeeAware mostra dois tipos de relato:\n\n• Relatos da comunidade (envios anônimos de usuários)\n• Dados abertos oficiais — registros de segurança pública de fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nItens oficiais são exibidos com um pino distinto. Eles são incluídos para percepção situacional e não são alertas de emergência em tempo real.';
+  String officialLegendBody(String brand) {
+    return 'O $brand mostra dois tipos de relato:\n\n• Relatos da comunidade (envios anônimos de usuários)\n• Dados abertos oficiais — registros de segurança pública de fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nItens oficiais são exibidos com um pino distinto. Eles são incluídos para percepção situacional e não são alertas de emergência em tempo real.';
+  }
 
   @override
-  String get signInToBeeAware => 'Entrar no BeeAware';
+  String signInToBeeAware(String brand) {
+    return 'Entrar no $brand';
+  }
 
   @override
   String get signedIn => 'Conectado';
@@ -733,7 +741,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get shareReportTooltip => 'Compartilhar um relato de segurança local';
 
   @override
-  String get installBannerIosTitle => 'Tenha o BeeAware no seu iPhone';
+  String installBannerIosTitle(String brand) {
+    return 'Tenha o $brand no seu iPhone';
+  }
 
   @override
   String get installBannerIosBody =>
@@ -743,7 +753,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get installBannerIosCta => 'Baixar na App Store';
 
   @override
-  String get installBannerAndroidTitle => 'Instale o BeeAware';
+  String installBannerAndroidTitle(String brand) {
+    return 'Instale o $brand';
+  }
 
   @override
   String get installBannerAndroidBody =>
@@ -1076,42 +1088,4 @@ class AppLocalizationsPt extends AppLocalizations {
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
 class AppLocalizationsPtBr extends AppLocalizationsPt {
   AppLocalizationsPtBr() : super('pt_BR');
-
-  @override
-  String get appTitle => 'VêAí';
-
-  @override
-  String get aboutBeeAware => 'Sobre o VêAí';
-
-  @override
-  String get emergencyDisclaimer =>
-      'VêAí não é um serviço de emergência.\nSe você estiver em perigo imediato, contate os serviços de emergência diretamente.';
-
-  @override
-  String get aboutBodyText =>
-      'VêAí é uma plataforma comunitária de conscientização sobre segurança, feita para ajudar pessoas a se manterem informadas sobre incidentes não emergenciais na sua região.\n\nO app combina relatos da comunidade e dados oficiais publicamente disponíveis para melhorar a percepção situacional e apoiar decisões mais seguras no dia a dia.\n\nAs informações exibidas podem estar atrasadas, incompletas ou não verificadas, e não devem ser usadas como substituto dos serviços de emergência.\n\nO VêAí não oferece monitoramento em tempo real e não é um sistema de resposta a emergências.';
-
-  @override
-  String get aboutDataSourcesBody =>
-      'O VêAí exibe informações de segurança a partir de duas fontes principais:\n\n• Relatos anônimos enviados pela comunidade\n• Dados públicos abertos oficiais — fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nEssas fontes são usadas para melhorar a percepção situacional e não representam alertas em tempo real.';
-
-  @override
-  String get privacyAnonymityBody =>
-      'O VêAí é projetado com privacidade por padrão.\nNenhuma informação de identificação pessoal é necessária.\nOs relatos são anônimos e os dados de localização se limitam ao necessário para exibir os incidentes no mapa.';
-
-  @override
-  String get copyrightBeeAware => '© VêAí';
-
-  @override
-  String get officialLegendBody =>
-      'O VêAí mostra dois tipos de relato:\n\n• Relatos da comunidade (envios anônimos de usuários)\n• Dados abertos oficiais — registros de segurança pública de fontes governamentais do Reino Unido e do Brasil (polícia, segurança viária e órgãos de segurança pública), além de uma base global mais genérica onde ainda não há dado local\n\nItens oficiais são exibidos com um pino distinto. Eles são incluídos para percepção situacional e não são alertas de emergência em tempo real.';
-
-  @override
-  String get signInToBeeAware => 'Entrar no VêAí';
-
-  @override
-  String get installBannerIosTitle => 'Tenha o VêAí no seu iPhone';
-
-  @override
-  String get installBannerAndroidTitle => 'Instale o VêAí';
 }

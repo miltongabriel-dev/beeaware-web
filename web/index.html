@@ -6,8 +6,42 @@
   <title>BeeAware</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#FFF8EA">
-  <link rel="icon" type="image/png" href="favicon.png"/>
-  <link rel="manifest" href="manifest.json?v=3">
+  <link id="brand-icon" rel="icon" type="image/png" href="favicon.png"/>
+  <link id="brand-manifest" rel="manifest" href="manifest.json?v=3">
+  <script>
+    // Marca por localização: no Brasil o produto se chama VêAí. Decidido
+    // aqui, antes do primeiro paint, para título, ícone, manifest (nome do
+    // app instalado) e splash já saírem certos; o Flutter lê o resultado
+    // em window.__brand (lib/config/brand_signal_web.dart). Ordem:
+    //   1. ?brand=veai|beeaware na URL: override manual para QA, vale
+    //      para a aba (sessionStorage).
+    //   2. Domínio VêAí (qualquer host com "veai"): sempre VêAí.
+    //   3. País do visitante, pelo IP, que a borda da Vercel grava no
+    //      cookie geo_country (middleware.js): BR = VêAí, outro = BeeAware.
+    //   4. Sem país (dev local, falha na borda): idioma pt-BR = VêAí.
+    (function () {
+      var brand = null;
+      try {
+        var q = new URLSearchParams(location.search).get('brand');
+        if (q === 'veai' || q === 'beeaware') sessionStorage.setItem('brand_override', q);
+        brand = sessionStorage.getItem('brand_override');
+      } catch (e) {}
+      if (!brand && /veai/i.test(location.hostname)) brand = 'veai';
+      if (!brand) {
+        var m = document.cookie.match(/(?:^|;\s*)geo_country=([A-Z]{2})/);
+        if (m) brand = m[1] === 'BR' ? 'veai' : 'beeaware';
+      }
+      if (!brand) {
+        brand = (navigator.language || '').toLowerCase() === 'pt-br' ? 'veai' : 'beeaware';
+      }
+      window.__brand = brand;
+      if (brand === 'veai') {
+        document.title = 'VêAí';
+        document.getElementById('brand-icon').href = 'favicon-veai.png';
+        document.getElementById('brand-manifest').href = 'manifest-veai.json?v=1';
+      }
+    })();
+  </script>
   <!-- Vercel Web Analytics — aggregate-only usage volume (visits, country,
        device, custom events like route search / SOS / report submitted),
        no cookies, no PII. Loaded as plain script tags (not the
@@ -112,10 +146,9 @@
       // para decidir PT vs EN.
       var isPt = (navigator.language || '').toLowerCase().startsWith('pt');
 
-      // pt-BR é a marca VêAí (ver lib/config/app_brand.dart) — mesma regra
-      // do app, para a abertura não mostrar a abelha do BeeAware.
-      if ((navigator.language || '').toLowerCase() === 'pt-br') {
-        document.title = 'VêAí';
+      // Marca decidida no <head> (window.__brand), para a abertura não
+      // mostrar a abelha do BeeAware a quem está no Brasil.
+      if (window.__brand === 'veai') {
         var badge = document.getElementById('loading-badge');
         if (badge) {
           badge.src = 'veai_badge.png';

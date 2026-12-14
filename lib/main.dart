@@ -110,7 +110,7 @@ class _BeeAwareAppState extends State<BeeAwareApp> {
     final localeOverride = context.watch<LocaleState>().locale;
 
     return MaterialApp(
-      onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
+      onGenerateTitle: AppBrand.name,
       debugShowCheckedModeBanner: false,
       theme: BeeAwareTheme.light,
       locale: AppBrand.resolveOverride(localeOverride),

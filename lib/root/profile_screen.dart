@@ -16,6 +16,7 @@ import '../state/token_state.dart';
 import '../theme/app_card.dart';
 import '../theme/beeaware_theme.dart';
 import 'emergency_contact_screen.dart';
+import '../config/app_brand.dart';
 import 'pwa_bridge_stub.dart'
     if (dart.library.js) 'pwa_bridge_web.dart' as pwa_bridge;
 
@@ -207,7 +208,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Text(
                           user == null
-                              ? loc.signInToBeeAware
+                              ? loc.signInToBeeAware(AppBrand.name(context))
                               : (user.email ?? loc.signedIn),
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

@@ -99,12 +99,6 @@ abstract class AppLocalizations {
     Locale('pt', 'BR')
   ];
 
-  /// No description provided for @appTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'BeeAware'**
-  String get appTitle;
-
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
@@ -144,8 +138,8 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBeeAware.
   ///
   /// In en, this message translates to:
-  /// **'About BeeAware'**
-  String get aboutBeeAware;
+  /// **'About {brand}'**
+  String aboutBeeAware(String brand);
 
   /// No description provided for @emergencyServices.
   ///
@@ -942,8 +936,8 @@ abstract class AppLocalizations {
   /// No description provided for @emergencyDisclaimer.
   ///
   /// In en, this message translates to:
-  /// **'BeeAware is not an emergency service.\nIf you are in immediate danger, contact emergency services directly.'**
-  String get emergencyDisclaimer;
+  /// **'{brand} is not an emergency service.\nIf you are in immediate danger, contact emergency services directly.'**
+  String emergencyDisclaimer(String brand);
 
   /// No description provided for @sosBarLabel.
   ///
@@ -1038,14 +1032,14 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBodyText.
   ///
   /// In en, this message translates to:
-  /// **'BeeAware is a community safety awareness platform designed to help people stay informed about non-emergency incidents in their local area.\n\nThe app combines community reports and publicly available official data to improve situational awareness and support safer daily decisions.\n\nInformation shown may be delayed, incomplete, or unverified and should not be used as a substitute for emergency services.\n\nBeeAware does not provide real-time monitoring and is not an emergency response system.'**
-  String get aboutBodyText;
+  /// **'{brand} is a community safety awareness platform designed to help people stay informed about non-emergency incidents in their local area.\n\nThe app combines community reports and publicly available official data to improve situational awareness and support safer daily decisions.\n\nInformation shown may be delayed, incomplete, or unverified and should not be used as a substitute for emergency services.\n\n{brand} does not provide real-time monitoring and is not an emergency response system.'**
+  String aboutBodyText(String brand);
 
   /// No description provided for @aboutDataSourcesBody.
   ///
   /// In en, this message translates to:
-  /// **'BeeAware displays safety information from two main sources:\n\n• Anonymous community reports submitted by users\n• Official open public data — government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nThese sources are used to improve situational awareness and do not represent real-time alerts.'**
-  String get aboutDataSourcesBody;
+  /// **'{brand} displays safety information from two main sources:\n\n• Anonymous community reports submitted by users\n• Official open public data — government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nThese sources are used to improve situational awareness and do not represent real-time alerts.'**
+  String aboutDataSourcesBody(String brand);
 
   /// No description provided for @privacyAnonymityTitle.
   ///
@@ -1056,8 +1050,8 @@ abstract class AppLocalizations {
   /// No description provided for @privacyAnonymityBody.
   ///
   /// In en, this message translates to:
-  /// **'BeeAware is designed with privacy by default.\nNo personal identifying information is required.\nReports are anonymous and location data is limited to what is necessary to display incidents on the map.'**
-  String get privacyAnonymityBody;
+  /// **'{brand} is designed with privacy by default.\nNo personal identifying information is required.\nReports are anonymous and location data is limited to what is necessary to display incidents on the map.'**
+  String privacyAnonymityBody(String brand);
 
   /// No description provided for @privacyPolicyButton.
   ///
@@ -1074,20 +1068,20 @@ abstract class AppLocalizations {
   /// No description provided for @copyrightBeeAware.
   ///
   /// In en, this message translates to:
-  /// **'© BeeAware'**
-  String get copyrightBeeAware;
+  /// **'© {brand}'**
+  String copyrightBeeAware(String brand);
 
   /// No description provided for @officialLegendBody.
   ///
   /// In en, this message translates to:
-  /// **'BeeAware shows two types of reports:\n\n• Community reports (anonymous user submissions)\n• Official open data — public safety records from government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nOfficial items are displayed with a distinct pin. They are included for situational awareness and are not real-time emergency alerts.'**
-  String get officialLegendBody;
+  /// **'{brand} shows two types of reports:\n\n• Community reports (anonymous user submissions)\n• Official open data — public safety records from government sources across the UK and Brazil (police, traffic safety, and public safety agencies), plus a coarse global baseline where local data isn\'t available yet\n\nOfficial items are displayed with a distinct pin. They are included for situational awareness and are not real-time emergency alerts.'**
+  String officialLegendBody(String brand);
 
   /// No description provided for @signInToBeeAware.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to BeeAware'**
-  String get signInToBeeAware;
+  /// **'Sign in to {brand}'**
+  String signInToBeeAware(String brand);
 
   /// No description provided for @signedIn.
   ///
@@ -1254,8 +1248,8 @@ abstract class AppLocalizations {
   /// No description provided for @installBannerIosTitle.
   ///
   /// In en, this message translates to:
-  /// **'Get BeeAware on your iPhone'**
-  String get installBannerIosTitle;
+  /// **'Get {brand} on your iPhone'**
+  String installBannerIosTitle(String brand);
 
   /// No description provided for @installBannerIosBody.
   ///
@@ -1272,8 +1266,8 @@ abstract class AppLocalizations {
   /// No description provided for @installBannerAndroidTitle.
   ///
   /// In en, this message translates to:
-  /// **'Install BeeAware'**
-  String get installBannerAndroidTitle;
+  /// **'Install {brand}'**
+  String installBannerAndroidTitle(String brand);
 
   /// No description provided for @installBannerAndroidBody.
   ///

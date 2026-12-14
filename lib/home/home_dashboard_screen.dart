@@ -321,7 +321,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 AppBrand.symbol(context, width: 32, height: 32),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
-                  loc.appTitle,
+                  AppBrand.name(context),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
