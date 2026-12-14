@@ -34,8 +34,6 @@ import 'widgets/incident_bottom_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:aware/state/token_state.dart';
 import 'package:aware/report/buy_tokens_screen.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:aware/home/widgets/safety_trend_chart.dart';
 import 'package:aware/backend/uk_police_api.dart';
 import 'package:aware/backend/brazil_crime_summary_api.dart';
@@ -535,8 +533,10 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     final from =
-        _routeFromPoint ?? await geocodeAddress(_routeFromController.text);
-    final to = _routeToPoint ?? await geocodeAddress(_routeToController.text);
+        _routeFromPoint ?? await geocodeAddress(_routeFromController.text,
+            near: _userCurrentLocation);
+    final to = _routeToPoint ?? await geocodeAddress(_routeToController.text,
+        near: _userCurrentLocation);
 
     if (from == null || to == null) {
       if (!mounted) return;
@@ -1151,19 +1151,9 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _isSearching = true);
 
     try {
-      final url = geocodeSuggestionsUri(query, near: _userCurrentLocation);
-
-      final response = await http.get(url);
+      final results =
+          await searchPlaces(query, near: _userCurrentLocation);
       if (!mounted || request != _suggestionsRequest) return;
-
-      if (response.statusCode != 200) {
-        setState(() => _isSearching = false);
-        return;
-      }
-
-      final results = List<Map<String, dynamic>>.from(
-        json.decode(response.body),
-      );
 
       setState(() {
         _isSearching = false;
@@ -4061,36 +4051,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return monthly.map((e) => e.toDouble()).toList();
   }
 
-  Future<LatLng?> _geocodeAddress(String query) async {
-    try {
-      final url = Uri.parse(
-        'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=1&countrycodes=gb,br',
-      );
-
-      // Nominatim blocks/rate-limits requests with no User-Agent — same
-      // fix as HomeDashboardScreen's location pill (utils/geocoding.dart).
-      final response = await http.get(url, headers: const {
-        'Accept': 'application/json',
-        'User-Agent': 'io.beeaware.app (BeeAware iOS/Android app)',
-      });
-
-      if (response.statusCode != 200) return null;
-
-      final decoded = json.decode(response.body);
-
-      if (decoded.isEmpty) return null;
-
-      final lat = double.tryParse(decoded[0]['lat']);
-      final lon = double.tryParse(decoded[0]['lon']);
-
-      if (lat == null || lon == null) return null;
-
-      return LatLng(lat, lon);
-    } catch (e) {
-      debugPrint('Geocode error: $e');
-      return null;
-    }
-  }
+  // Photon from the app first, Nominatim as fallback (utils/geocoding.dart).
+  Future<LatLng?> _geocodeAddress(String query) =>
+      geocodeAddress(query, near: _userCurrentLocation);
 
   Map<IncidentSeverity, int> _summaryWithin1Mile(LatLng center) {
     const radiusMeters = 1609.34; // 1 mile
