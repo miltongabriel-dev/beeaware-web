@@ -642,6 +642,11 @@ async function runTerritorialAdapter(supabase: SupabaseClient, adapter: Territor
   for (const record of records) {
     const areas = await adapter.normalize(record);
     for (const area of areas) {
+      // geometry only goes in the upsert when the adapter actually has
+      // one: IbgeAdapter's monthly identity sync has none, and sending
+      // `geometry: null` wiped every polygon backfillGeometry had loaded
+      // (found 2026-12-15: only the states after the point where the sync
+      // ran out of time — part of SP onwards — still had any).
       const { error } = await supabase.from("geo_areas").upsert(
         {
           country_code: area.countryCode,
@@ -649,7 +654,7 @@ async function runTerritorialAdapter(supabase: SupabaseClient, adapter: Territor
           city_ibge_code: area.cityIbgeCode ?? null,
           area_type: area.areaType,
           name: area.name,
-          geometry: area.geometry ?? null,
+          ...(area.geometry !== undefined ? { geometry: area.geometry } : {}),
           source: area.source,
           source_version: area.sourceVersion ?? null,
         },
