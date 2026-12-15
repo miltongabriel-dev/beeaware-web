@@ -1,0 +1,29 @@
+# Crime counts for the 8 largest UK police forces (tools/uk_police_large_forces/).
+# data.police.uk refuses one query for a whole force this size, which the
+# UkPoliceAdapter edge function makes; this splits each force into boxes.
+# Weekly like the edge function; re-running is safe (upserts).
+# Needs the repository secret SUPABASE_ACCESS_TOKEN.
+name: UK large police forces import
+
+on:
+  schedule:
+    - cron: "37 6 * * 1" # Mondays 06:37 UTC, after the edge function's 05:15 run
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Latest N published months to import"
+        default: "2"
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shapely
+        run: pip install -q shapely
+      - name: Import large forces
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          MONTHS: ${{ github.event.inputs.months || '2' }}
+        run: python3 tools/uk_police_large_forces/import_uk_large_forces.py --months "$MONTHS"

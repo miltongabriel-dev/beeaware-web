@@ -65,8 +65,10 @@
 //   police_force_crime_summary's inner join means those areas show no
 //   colour at all rather than an undercount, consistent with this app's
 //   "never equate no data with safe" rule elsewhere (LocationCoverageApi).
-//   A real, currently-known gap: London and a dozen other large/dense
-//   forces have no choropleth colour today. FORCE_QUERY_POLYGONS/
+//   Update (2026-12): the 8 forces still refused are now imported by
+//   tools/uk_police_large_forces (GitHub workflow uk-police-large-forces),
+//   which splits each force into boxes and writes the same source_record_id
+//   shape under this same source. FORCE_QUERY_POLYGONS/
 //   FORCE_NAME still include all 43 — a fix to the ceiling itself (or a
 //   working subdivision strategy) needs no adapter-shape change, just
 //   different per-force query polygons.
