@@ -23,10 +23,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # SSP's server drops long downloads part-way (seen at 75 of 156 MB),
+      # so curl resumes from where it stopped instead of starting over.
+      # Early in the year the window also covers last year's file, which is
+      # a separate download; a year with no file yet (e.g. January) is
+      # skipped.
       - name: Import SSP-SP pins
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: python3 tools/sp_ssp_points/import_sp_points.py --days "${{ github.event.inputs.days || '100' }}"
+          DAYS: ${{ github.event.inputs.days || '100' }}
+        run: |
+          set -euo pipefail
+          first=$(date -u -d "-${DAYS} days" +%Y)
+          imported=0
+          for year in $(seq "$first" "$(date -u +%Y)"); do
+            url="https://www.ssp.sp.gov.br/assets/estatistica/transparencia/spDados/SPDadosCriminais_${year}.xlsx"
+            code=$(curl -s -o /dev/null -w '%{http_code}' -I "$url" || true)
+            if [ "$code" != "200" ]; then echo "no file for $year (HTTP $code)"; continue; fi
+            ok=0
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsSL --retry 3 --retry-all-errors -C - -o "sp_${year}.xlsx" "$url"; then ok=1; break; fi
+              echo "download attempt $attempt stopped early, resuming"; sleep 10
+            done
+            [ "$ok" = 1 ] || { echo "could not download $url"; exit 1; }
+            unzip -tq "sp_${year}.xlsx" >/dev/null
+            python3 tools/sp_ssp_points/import_sp_points.py --xlsx "sp_${year}.xlsx" --days "$DAYS"
+            imported=1
+          done
+          [ "$imported" = 1 ] || { echo "no SSP-SP file found"; exit 1; }
       - name: Refresh crime summaries
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

@@ -268,6 +268,10 @@ def main():
         print("sample:", json.dumps(rows[:2], ensure_ascii=False))
         return
 
+    if not rows:
+        print("nothing in the window, nothing to upsert")
+        return
+
     source_id = ensure_source()
     for i in range(0, len(rows), args.batch):
         upsert(source_id, rows[i:i + args.batch])
