@@ -1,0 +1,30 @@
+# Monthly SESP-PR violent-deaths import (tools/pr_sesp_mortes/): finds the
+# newest "Relatório de Mortes" on seguranca.pr.gov.br/CAPE/Estatisticas and
+# writes it per municipality and month. Re-running is safe (upserts).
+# Needs the repository secret SUPABASE_ACCESS_TOKEN.
+name: PR violent deaths import
+
+on:
+  schedule:
+    - cron: "41 7 5 * *" # 5th of each month, 07:41 UTC
+  workflow_dispatch:
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pdftotext
+        run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+      - name: Import PR violent deaths
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: python3 tools/pr_sesp_mortes/import_pr_mortes.py
+      - name: Refresh crime summaries
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          curl -sf -X POST "https://api.supabase.com/v1/projects/brjzkdtkmewbodpqjhkj/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d '{"query":"refresh materialized view public.mv_security_event_monthly"}'
