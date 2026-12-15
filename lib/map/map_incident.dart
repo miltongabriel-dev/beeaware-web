@@ -128,7 +128,7 @@ class MapIncident {
       ),
       category: json['category'] as String,
       subcategory: json['subcategory'] as String,
-      description: json['description'] as String,
+      description: stripTypeTag(json['description'] as String),
       dateTime: DateTime.parse(json['date_time']),
       isPending: json['is_pending'] == true,
       visibleAt: json['visible_at'] != null
@@ -139,6 +139,14 @@ class MapIncident {
           legacySource == 'official', // ✅ fallback seguro
     );
   }
+
+  /// Some reports arrive with the reporting pipeline's internal type tag
+  /// in front ("[Commercial building fire] Incêndio atinge ..."), which
+  /// isn't meant for people to read. A leading "[...]" is dropped.
+  static String stripTypeTag(String description) =>
+      description.replaceFirst(_typeTag, '');
+
+  static final RegExp _typeTag = RegExp(r'^\s*\[[^\]\n]{1,80}\]\s*');
 
   factory MapIncident.fromSupabase(Map<String, dynamic> row) {
     print('SUPABASE ROW: $row');
@@ -155,7 +163,7 @@ class MapIncident {
       ),
       category: row['category'],
       subcategory: row['subcategory'],
-      description: row['description'] ?? '',
+      description: stripTypeTag(row['description'] ?? ''),
       dateTime: DateTime.parse(row['created_at']),
       visibleAt:
           row['visible_at'] != null ? DateTime.parse(row['visible_at']) : null,
